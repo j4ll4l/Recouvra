@@ -70,6 +70,8 @@ async function onSubmit() {
   pending.value = true
   try {
     const created = await invoices.create(input)
+    // Listes, compteurs, tableau de bord et fiche du client doivent montrer la nouvelle facture
+    forgetData('invoices', 'invoice-counts', 'dashboard-*', 'client-*')
     await navigateTo(`/dashboard/factures/${created.id}`)
   }
   catch (error) {

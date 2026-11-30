@@ -17,6 +17,7 @@ async function create(input: ClientInput) {
   pending.value = true
   try {
     const created = await clients.create(input)
+    forgetData('clients', 'client-options')
     await navigateTo(`/dashboard/clients/${created.id}`)
   }
   catch (error) {
