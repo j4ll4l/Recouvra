@@ -69,6 +69,8 @@ async function submitPayment() {
     modalOpen.value = false
     success.value = `Paiement de ${formatCents(amountCents)} enregistré.`
     await refreshPayments()
+    // Les montants payés changent aussi dans les listes et le tableau de bord
+    forgetData('invoices', 'invoice-counts', 'dashboard-*', 'client-*')
   }
   catch (e) {
     const fieldErrors = violationsByField(e)

@@ -21,12 +21,15 @@ async function save(input: ClientInput) {
   pending.value = true
   try {
     // PATCH : un champ facultatif vidé est envoyé à null pour être effacé
-    await clients.update(id, {
+    // La fiche partage la clé `client-${id}` : on lui donne directement la version enregistrée
+    client.value = await clients.update(id, {
       ...input,
       phone: input.phone ?? null,
       siret: input.siret ?? null,
       address: input.address ?? null,
     })
+    // Les listes affichent encore l'ancien nom : on les oublie pour qu'elles se rechargent
+    forgetData('clients', 'client-options')
     await navigateTo(`/dashboard/clients/${id}`)
   }
   catch (error) {
