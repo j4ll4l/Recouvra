@@ -169,7 +169,7 @@ usePublicPage({
         <div
           class="table-wrap"
           role="region"
-          aria-labelledby="comparaison-titre"
+          aria-label="Tableau comparatif, défilable horizontalement"
           tabindex="0"
         >
           <table class="compare">

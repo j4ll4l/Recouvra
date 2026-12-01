@@ -1,75 +1,61 @@
-# Nuxt Minimal Starter
+# Recouvra — front (Nuxt 4)
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Interface de Recouvra : pages publiques (landing, calculateur, guide, métiers, tarifs) et espace connecté (tableau de bord, factures, clients, paiements).
 
-## Setup
+## Lancer en local
 
-Make sure to install dependencies:
-
-```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
-```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
+Prérequis : Node (version dans `.nvmrc`) et l’API Symfony lancée (`api/`).
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+nvm use
+npm ci
+cp .env.example .env   # puis remplir les secrets (32 caractères minimum)
+npm run dev            # http://localhost:3000
 ```
 
-## Production
+Variables d’environnement :
 
-Build the application for production:
+| Variable | Rôle |
+|---|---|
+| `NUXT_API_BASE_URL` | URL de l’API Symfony (défaut `http://localhost:8000/api`) |
+| `NUXT_SESSION_PASSWORD` | Secret de chiffrement du cookie de session (32 caractères minimum) |
+| `NUXT_APP_SECRET` | Secret de nuxt-auth-utils (32 caractères minimum) |
+| `NUXT_PUBLIC_SITE_URL` | URL publique, utilisée pour les canonical, le sitemap et le JSON-LD |
 
-```bash
-# npm
-npm run build
+## Scripts
 
-# pnpm
-pnpm build
+| Commande | Effet |
+|---|---|
+| `npm run dev` | Serveur de développement (`npm run dev -- --port 7253` pour changer de port) |
+| `npm run check` | Lint, typecheck, tests et build : à lancer avant chaque commit |
+| `npm run test` | Tests Vitest (`tests/unit`) |
+| `npm run build` | Build de production, avec prérendu des pages publiques |
 
-# yarn
-yarn build
+## Organisation
 
-# bun
-bun run build
+```
+app/
+  components/   ui/ (boutons, champs, modale…), landing/, public/, invoice/, client/, penalty/
+  composables/  useApi (appels via le BFF), useInvoices, useClients, usePayments, usePublicPage (SEO)
+  layouts/      default (pages publiques), dashboard (espace connecté)
+  pages/        une page = une route
+  utils/        forgetData (invalidation du cache useAsyncData)
+server/
+  api/auth/     connexion et déconnexion (session chiffrée, le JWT ne va jamais dans le navigateur)
+  api/backend/  proxy vers l’API Symfony avec le JWT de la session (BFF)
+  routes/       sitemap.xml
+shared/
+  utils/        logique pure testée : pénalités, dates, TVA, SIRET, formatage, sitemap
 ```
 
-Locally preview production build:
+## Choix techniques
 
-```bash
-# npm
-npm run preview
+- **BFF** : le navigateur n’appelle que `/api/backend/**`. Le serveur Nuxt ajoute le JWT gardé dans un cookie chiffré `httpOnly`.
+- **Rendu** : pages publiques prérendues (HTML statique, idéal pour le SEO), espace connecté rendu côté client (`ssr: false`).
+- **Montants en centimes** partout ; conversion en euros seulement à l’affichage.
+- **Pas de framework CSS** : variables CSS dans `app/assets/css/main.css`, police Archivo servie depuis le site.
+- **Accessibilité** : composants utilisables au clavier, `aria-*` sur les onglets, la modale et les champs, contraste AA.
 
-# pnpm
-pnpm preview
+## Captures
 
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+À ajouter dans `docs/captures/` après la recette (voir `docs/recette-atelier-4.md`).
