@@ -11,7 +11,7 @@ useSeoMeta({
   ogTitle: title,
   ogDescription: description,
   ogType: 'website',
-  ogUrl: siteUrl,
+  ogUrl: `${siteUrl}/`,
   ogImage: `${siteUrl}/og-image.jpg`,
   ogImageWidth: 1200,
   ogImageHeight: 630,
@@ -57,7 +57,7 @@ const jsonLd = {
 }
 
 useHead({
-  link: [{ rel: 'canonical', href: siteUrl }],
+  link: [{ rel: 'canonical', href: `${siteUrl}/` }],
   script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(jsonLd) }],
 })
 </script>
