@@ -86,6 +86,15 @@ const describedby = computed(() => {
   font-size: var(--text-base);
 }
 
+:slotted(input[type='date']) {
+  /* Safari iOS donne une largeur minimale aux champs date : sans ça ils débordent de la modale */
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 :slotted([aria-invalid='true']) {
   border-color: var(--color-error);
 }
