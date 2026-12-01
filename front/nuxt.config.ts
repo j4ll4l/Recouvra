@@ -28,7 +28,7 @@ export default defineNuxtConfig({
     '/tarifs': { prerender: true },
     '/guides/mise-en-demeure-facture-impayee': { prerender: true },
     '/metiers/plombier': { prerender: true },
-    '/sitemap.xml': { prerender: true },
+    '/sitemap.xml': { prerender: false },
     '/dashboard/**': { ssr: false },
   },
   compatibilityDate: '2025-07-15',
