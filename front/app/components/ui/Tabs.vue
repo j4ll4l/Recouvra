@@ -8,6 +8,8 @@ export interface TabItem {
 defineProps<{
   tabs: TabItem[]
   label: string
+  /** Si l'onglet pilote un panneau : id du panneau, relié par aria-controls */
+  panelId?: string
 }>()
 const model = defineModel<string>({ required: true })
 
@@ -32,10 +34,12 @@ function onKeydown(event: KeyboardEvent, index: number, tabs: TabItem[]) {
   >
     <button
       v-for="(tab, index) in tabs"
+      :id="panelId ? `${panelId}-${tab.value}` : undefined"
       :key="tab.value"
       ref="buttons"
       type="button"
       role="tab"
+      :aria-controls="panelId"
       :aria-selected="model === tab.value"
       :tabindex="model === tab.value ? 0 : -1"
       class="tabs__tab"
