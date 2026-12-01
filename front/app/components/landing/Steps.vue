@@ -64,8 +64,10 @@ const steps = [
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
-  color: var(--color-yellow);
-  -webkit-text-stroke: 1px var(--color-ink);
+  /* Jaune sur fond gris : contraste 1,6:1, insuffisant même en très grand. Encre + soulignement jaune */
+  color: var(--color-ink);
+  text-decoration: underline 6px var(--color-yellow);
+  text-underline-offset: 6px;
 }
 
 .steps__title {
