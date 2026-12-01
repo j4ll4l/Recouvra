@@ -1,6 +1,6 @@
 # Recette de l’atelier 4 — interface
 
-Date : ____ · Navigateur : ____ · Testé par : Jallal
+Date : 01/12/2026 · Navigateur : Firexox Developer Edition · Testé par : Jallal
 
 ## 1. Contrôles automatiques (faits avant la PR)
 
