@@ -1,0 +1,35 @@
+framework:
+    workflows:
+        invoice:
+            type: state_machine          # une facture peut avoir que un seul statut à la fois
+            audit_trail:
+                enabled: true            # chaque transition est écrite dans les logs
+            marking_store:
+                type: method
+                property: status         # utilise getStatus() / setStatus()
+            supports:
+                - App\Entity\Invoice
+            initial_marking: draft
+            places: [draft, issued, overdue, reminded, paid, disputed, written_off]
+            transitions:
+                issue:
+                    from: draft
+                    to: issued
+                become_overdue:
+                    from: issued
+                    to: overdue
+                remind:
+                    from: [overdue, reminded]
+                    to: reminded
+                pay:
+                    from: [issued, overdue, reminded, disputed]
+                    to: paid
+                dispute:
+                    from: [issued, overdue, reminded]
+                    to: disputed
+                resolve_dispute:
+                    from: disputed
+                    to: overdue
+                write_off:
+                    from: [overdue, reminded, disputed]
+                    to: written_off
