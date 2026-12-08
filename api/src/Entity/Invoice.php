@@ -25,6 +25,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Validator\Constraints as Assert;
 use App\State\InvoiceCreateProcessor;
+use App\State\InvoiceTransitionProcessor;
 
 #[ORM\Entity(repositoryClass: InvoiceRepository::class)]
 #[ORM\HasLifecycleCallbacks]
@@ -37,6 +38,33 @@ use App\State\InvoiceCreateProcessor;
         new Post(processor: InvoiceCreateProcessor::class),
         new Patch(),
         new Delete(),
+        new Post(
+            uriTemplate: '/invoices/{id}/dispute',
+            status: 200,
+            input: false,          // pas de corps JSON
+            read: true,            // charge la facture (et applique CompanyExtension)
+            processor: InvoiceTransitionProcessor::class,
+            extraProperties: ['transition' => 'dispute'],
+            name: 'invoice_dispute',
+        ),
+        new Post(
+            uriTemplate: '/invoices/{id}/resolve-dispute',
+            status: 200,
+            input: false,
+            read: true,
+            processor: InvoiceTransitionProcessor::class,
+            extraProperties: ['transition' => 'resolve_dispute'],
+            name: 'invoice_resolve_dispute',
+        ),
+        new Post(
+            uriTemplate: '/invoices/{id}/write-off',
+            status: 200,
+            input: false,
+            read: true,
+            processor: InvoiceTransitionProcessor::class,
+            extraProperties: ['transition' => 'write_off'],
+            name: 'invoice_write_off',
+        ),
     ],
     normalizationContext: ['groups' => ['invoice:read']],
     denormalizationContext: ['groups' => ['invoice:write']],
