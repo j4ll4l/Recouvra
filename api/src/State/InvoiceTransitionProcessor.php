@@ -6,13 +6,14 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Invoice;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
  * Applique la transition indiquée dans extraProperties['transition'] de l'opération.
  *
- * @implements ProcessorInterface<Invoice, Invoice>
+ * @implements ProcessorInterface<Invoice|null, Invoice>
  */
 final class InvoiceTransitionProcessor implements ProcessorInterface
 {
@@ -28,6 +29,11 @@ final class InvoiceTransitionProcessor implements ProcessorInterface
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): Invoice
     {
+        // Sur un Post, API Platform passe null si la facture est introuvable
+        if (!$data instanceof Invoice) {
+            throw new NotFoundHttpException('Facture introuvable.');
+        }
+
         $transition = $operation->getExtraProperties()['transition'];
 
         if (!$this->invoiceStateMachine->can($data, $transition)) {
