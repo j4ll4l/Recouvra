@@ -23,6 +23,8 @@ export interface Invoice extends JsonLdResource {
   dueAt: IsoDate
   /** Paiements renvoyés sous forme d'IRI */
   payments: Iri[]
+  /** Actions possibles maintenant, calculées par l'API */
+  availableTransitions: InvoiceTransition[]
 }
 
 /** Corps d'un POST / PATCH (groupe invoice:write). Le client est envoyé en IRI. */
@@ -34,3 +36,6 @@ export interface InvoiceInput {
   issuedAt: IsoDate
   dueAt: IsoDate
 }
+
+/** Transitions que l'utilisateur peut déclencher lui-même (metadata.manual dans le workflow) */
+export type InvoiceTransition = 'dispute' | 'resolve_dispute' | 'write_off'

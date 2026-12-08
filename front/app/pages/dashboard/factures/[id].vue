@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import type { PaymentMethod } from '#shared/types'
+import type { InvoiceTransition, PaymentMethod } from '#shared/types'
+import { INVOICE_ACTIONS } from '#shared/utils/invoice-actions'
+import { INVOICE_STATUS_LABELS } from '#shared/utils/invoice-status'
 import { formatCents, formatDate, parseEurosToCents } from '#shared/utils/format'
 import { idFromIri, paidPercent, PAYMENT_METHOD_LABELS } from '#shared/utils/payment'
 import { computeLatePenalties, daysBetween } from '#shared/utils/penalties'
@@ -44,6 +46,41 @@ const form = reactive({ amount: '', paidAt: today, method: 'transfer' as Payment
 const errors = reactive({ amount: '', paidAt: '', method: '', form: '' })
 const clearErrors = () => Object.assign(errors, { amount: '', paidAt: '', method: '', form: '' })
 const sending = ref(false)
+
+// ---------- Changer le statut ----------
+const actionError = ref('')
+const runningAction = ref<InvoiceTransition | null>(null)
+/** Action définitive en attente de confirmation (modale ouverte tant qu'elle n'est pas null) */
+const pendingConfirm = ref<InvoiceTransition | null>(null)
+const confirmOpen = computed({
+  get: () => pendingConfirm.value !== null,
+  set: (open: boolean) => { if (!open) pendingConfirm.value = null },
+})
+
+function requestAction(transition: InvoiceTransition) {
+  if (INVOICE_ACTIONS[transition].confirm) pendingConfirm.value = transition
+  else runAction(transition)
+}
+
+async function runAction(transition: InvoiceTransition) {
+  actionError.value = ''
+  success.value = ''
+  runningAction.value = transition
+  try {
+    // L'API renvoie la facture à jour : statut et availableTransitions changent d'un coup
+    invoice.value = await invoices.transition(id, transition)
+    success.value = `Statut mis à jour : ${INVOICE_STATUS_LABELS[invoice.value.status]}.`
+    forgetData('invoices', 'invoice-counts', 'dashboard-*', 'client-*')
+  }
+  catch {
+    // 422 si quelqu'un a changé le statut entre-temps : le message de l'API est technique
+    actionError.value = 'Cette action n’est plus possible. Rechargez la page pour voir le statut actuel.'
+  }
+  finally {
+    runningAction.value = null
+    pendingConfirm.value = null
+  }
+}
 
 function openModal() {
   form.amount = (remainingCents.value / 100).toFixed(2).replace('.', ',') // proposé : le reste dû
@@ -123,12 +160,24 @@ async function submitPayment() {
             </NuxtLink>
           </p>
         </div>
-        <UiButton
-          v-if="remainingCents > 0"
-          @click="openModal"
-        >
-          Enregistrer un paiement
-        </UiButton>
+        <div class="detail__actions">
+          <UiButton
+            v-for="transition in invoice.availableTransitions"
+            :key="transition"
+            :variant="INVOICE_ACTIONS[transition].variant"
+            :loading="runningAction === transition"
+            :disabled="runningAction !== null"
+            @click="requestAction(transition)"
+          >
+            {{ INVOICE_ACTIONS[transition].label }}
+          </UiButton>
+          <UiButton
+            v-if="remainingCents > 0"
+            @click="openModal"
+          >
+            Enregistrer un paiement
+          </UiButton>
+        </div>
       </header>
 
       <UiAlert
@@ -136,6 +185,12 @@ async function submitPayment() {
         tone="success"
       >
         {{ success }}
+      </UiAlert>
+      <UiAlert
+        v-if="actionError"
+        tone="error"
+      >
+        {{ actionError }}
       </UiAlert>
 
       <div class="detail__grid">
@@ -341,6 +396,30 @@ async function submitPayment() {
           </UiButton>
         </form>
       </UiModal>
+      <UiModal
+        v-model:open="confirmOpen"
+        :title="pendingConfirm ? INVOICE_ACTIONS[pendingConfirm].label : ''"
+      >
+        <p v-if="pendingConfirm">
+          {{ INVOICE_ACTIONS[pendingConfirm].confirm }}
+        </p>
+        <div class="confirm__buttons">
+          <UiButton
+            variant="outline"
+            @click="pendingConfirm = null"
+          >
+            Annuler
+          </UiButton>
+          <UiButton
+            v-if="pendingConfirm"
+            variant="danger"
+            :loading="runningAction !== null"
+            @click="runAction(pendingConfirm)"
+          >
+            Confirmer
+          </UiButton>
+        </div>
+      </UiModal>
     </template>
   </div>
 </template>
@@ -392,6 +471,19 @@ async function submitPayment() {
 .block__title {
   margin-bottom: var(--space-3);
   font-size: var(--text-lg);
+}
+
+.detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.confirm__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 .block__subtitle {
