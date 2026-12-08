@@ -1,8 +1,7 @@
 import type { IsoDate } from '../types'
 
 /**
- * Taux du 2d semestre 2026. À mettre à jour chaque 1er janvier et 1er juillet.
- * Sources : Code de commerce art. L441-10 et D441-5, Banque de France, arrêté du 26 juin 2026.
+ * Même calcul que api/src/Reminder/Domain/LatePenaltyCalculator.php : modifier les deux fichiers ensemble.
  */
 export const PENALTY_RATES = {
   period: '2d semestre 2026',
