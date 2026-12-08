@@ -15,9 +15,9 @@ const id = Number(route.params.id)
 
 // ---------- Données ----------
 // Une facture inexistante ou d'une autre entreprise renvoie une erreur : on affiche « introuvable »
-const { data: invoice, error } = await useAsyncData(`invoice-${id}`, () => invoices.get(id))
+const { data: invoice, error, refresh: refreshInvoice } = await useAsyncData(`invoice-${id}`, () => invoices.get(id))
 
-const { data: paymentList, refresh: refreshPayments } = await useAsyncData(
+const { data: paymentList } = await useAsyncData(
   `invoice-${id}-payments`,
   () => (invoice.value ? payments.listForInvoice(invoice.value['@id']) : Promise.resolve(null)),
   { watch: [invoice] },
@@ -68,7 +68,7 @@ async function submitPayment() {
     await payments.create({ invoice: invoice.value['@id'], amountCents, paidAt: form.paidAt, method: form.method })
     modalOpen.value = false
     success.value = `Paiement de ${formatCents(amountCents)} enregistré.`
-    await refreshPayments()
+    await refreshInvoice()
     // Les montants payés changent aussi dans les listes et le tableau de bord
     forgetData('invoices', 'invoice-counts', 'dashboard-*', 'client-*')
   }

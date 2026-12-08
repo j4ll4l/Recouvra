@@ -13,6 +13,8 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use App\Entity\Traits\TimestampableTrait;
 use App\Repository\PaymentRepository;
+use App\State\PaymentProcessor;
+use App\State\PaymentRemoveProcessor;
 use App\Validator\PaymentWithinBalance;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -28,8 +30,8 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new Get(),
         new GetCollection(),
-        new Post(),
-        new Delete(),
+        new Post(processor: PaymentProcessor::class),
+        new Delete(processor: PaymentRemoveProcessor::class),
     ],
     normalizationContext: ['groups' => ['payment:read']],
     denormalizationContext: ['groups' => ['payment:write']],
