@@ -1,4 +1,5 @@
 import type { Invoice, InvoiceInput, InvoiceStatus, Iri, Paginated } from '#shared/types'
+import { INVOICE_ACTIONS } from '#shared/utils/invoice-actions'
 
 type SortDirection = 'asc' | 'desc'
 
@@ -36,5 +37,9 @@ export function useInvoices() {
 
     remove: (id: number) =>
       api(`/invoices/${id}`, { method: 'DELETE' }),
+
+    /** Applique une action ; l'API renvoie la facture à jour */
+    transition: (id: number, transition: InvoiceTransition) =>
+      api<Invoice>(`/invoices/${id}/${INVOICE_ACTIONS[transition].path}`, { method: 'POST' }),
   }
 }
