@@ -8,8 +8,7 @@ namespace App\Reminder\Domain;
 final readonly class InvoiceSnapshot
 {
     /**
-     * @param list<int> $sentStepIds étapes déjà envoyées pour cette facture
-     */
+     * @param list<int> $sentStepIds étapes qui ont déjà une relance (préparée, envoyée…)     */
     public function __construct(
         public int $invoiceId,
         public string $status,
