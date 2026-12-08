@@ -31,11 +31,7 @@ final class InvoiceTransitionProcessor implements ProcessorInterface
         $transition = $operation->getExtraProperties()['transition'];
 
         if (!$this->invoiceStateMachine->can($data, $transition)) {
-            throw new UnprocessableEntityHttpException(sprintf(
-                'Action « %s » impossible : la facture est au statut « %s ».',
-                $transition,
-                $data->getStatus(),
-            ));
+            throw new UnprocessableEntityHttpException(sprintf('Action « %s » impossible : la facture est au statut « %s ».', $transition, $data->getStatus()));
         }
 
         $this->invoiceStateMachine->apply($data, $transition);
