@@ -87,8 +87,8 @@ final class NextReminderPolicyTest extends TestCase
     public function testScenarioSortsStepsByDelay(): void
     {
         $scenario = new Scenario([
-            new Step(self::FORMAL, 30, Tone::FormalNotice, SendMode::AfterValidation),
-            new Step(self::COURTEOUS, 3, Tone::Courteous, SendMode::Auto),
+            new Step(self::FORMAL, 30, Tone::FormalNotice, SendMode::AfterValidation, 'Objet', 'Texte'),
+            new Step(self::COURTEOUS, 3, Tone::Courteous, SendMode::Auto, 'Objet', 'Texte'),
         ]);
 
         self::assertSame([3, 30], array_map(static fn (Step $s): int => $s->delayDays, $scenario->steps));
@@ -116,9 +116,9 @@ final class NextReminderPolicyTest extends TestCase
         );
 
         $scenario = new Scenario([
-            new Step(self::COURTEOUS, 3, Tone::Courteous, SendMode::Auto),
-            new Step(self::FIRM, 15, Tone::Firm, SendMode::Auto),
-            new Step(self::FORMAL, 30, Tone::FormalNotice, SendMode::AfterValidation),
+            new Step(self::COURTEOUS, 3, Tone::Courteous, SendMode::Auto, 'Objet', 'Texte'),
+            new Step(self::FIRM, 15, Tone::Firm, SendMode::Auto, 'Objet', 'Texte'),
+            new Step(self::FORMAL, 30, Tone::FormalNotice, SendMode::AfterValidation, 'Objet', 'Texte'),
         ]);
 
         return (new NextReminderPolicy())->decide($invoice, $scenario, new \DateTimeImmutable($on));
