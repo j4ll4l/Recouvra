@@ -31,7 +31,7 @@ final class NextReminderPolicy
             return Decision::skip(SkipReason::Suspended); // R5
         }
 
-        $step = $this->mostAdvancedDueStep($scenario, $this->daysLate($invoice->dueAt, $today));
+        $step = $this->mostAdvancedDueStep($scenario, Days::between($invoice->dueAt, $today));
         if (null === $step || $step->delayDays <= $this->lastSentDelay($invoice, $scenario)) {
             return Decision::skip(SkipReason::NothingDue); // R2 et R3
         }
@@ -41,14 +41,6 @@ final class NextReminderPolicy
         }
 
         return Decision::send($step);
-    }
-
-    /**
-     * Jours entre l'échéance et aujourd'hui (négatif avant l'échéance).
-     */
-    private function daysLate(\DateTimeImmutable $dueAt, \DateTimeImmutable $today): int
-    {
-        return (int) $dueAt->setTime(0, 0)->diff($today->setTime(0, 0))->format('%r%a');
     }
 
     /**
