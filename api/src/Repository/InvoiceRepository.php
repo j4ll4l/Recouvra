@@ -52,4 +52,20 @@ class InvoiceRepository extends ServiceEntityRepository
 
         return $invoice->getAmountTtcCents() - $paidCents;
     }
+
+    /**
+     * Factures émises dont l'échéance est passée, toutes entreprises confondues.
+     *
+     * @return list<Invoice>
+     */
+    public function findIssuedDueBefore(\DateTimeImmutable $date): array
+    {
+        return $this->createQueryBuilder('i')
+            ->andWhere('i.status = :status')
+            ->andWhere('i.dueAt < :date')
+            ->setParameter('status', 'issued')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+    }
 }
