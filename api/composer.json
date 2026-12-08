@@ -39,6 +39,7 @@
         "api-platform/test": "^5.0",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
         "friendsofphp/php-cs-fixer": "^3.95",
+        "phpat/phpat": "^0.12.5",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4",
         "symfony/browser-kit": "7.4.*",
