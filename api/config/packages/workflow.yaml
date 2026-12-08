@@ -27,9 +27,12 @@ framework:
                 dispute:
                     from: [issued, overdue, reminded]
                     to: disputed
+                    metadata: { manual: true }
                 resolve_dispute:
                     from: disputed
                     to: overdue
+                    metadata: { manual: true }
                 write_off:
                     from: [overdue, reminded, disputed]
                     to: written_off
+                    metadata: { manual: true }
