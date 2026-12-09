@@ -216,7 +216,8 @@ async function logout() {
   left: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-items: center;
   height: 64px;
   padding-bottom: env(safe-area-inset-bottom);
