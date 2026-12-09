@@ -43,9 +43,9 @@ final class InvoiceNormalizer implements NormalizerInterface, NormalizerAwareInt
             $normalized['availableTransitions'] = $this->manualTransitions($data);
 
             // Seulement sur la fiche, dans une liste, ce serait 3 requêtes par facture
-                        // API Platform met ce drapeau quand il normalise les éléments d'une liste
-                        $isCollection = ($context['api_collection_sub_level'] ?? false)
-                        || ($context['root_operation'] ?? null) instanceof CollectionOperationInterface;
+            // API Platform met ce drapeau quand il normalise les éléments d'une liste
+            $isCollection = ($context['api_collection_sub_level'] ?? false)
+            || ($context['root_operation'] ?? null) instanceof CollectionOperationInterface;
             if (!$isCollection) {
                 $normalized['nextReminder'] = $this->nextReminder($data);
             }
