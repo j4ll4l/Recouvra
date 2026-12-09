@@ -10,6 +10,7 @@ use App\Reminder\Domain\SendMode;
 use App\Reminder\Domain\SkipReason;
 use App\Reminder\Domain\Step;
 use App\Reminder\Domain\Tone;
+use App\Reminder\Domain\UpcomingReminder;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -122,6 +123,62 @@ final class NextReminderPolicyTest extends TestCase
         ]);
 
         return (new NextReminderPolicy())->decide($invoice, $scenario, new \DateTimeImmutable($on));
+    }
+
+    /**
+     * @param list<int> $sent
+     */
+    private function upcoming(string $on, string $status = 'overdue', bool $suspended = false, array $sent = []): ?UpcomingReminder
+    {
+        $invoice = new InvoiceSnapshot(
+            invoiceId: 3,
+            status: $status,
+            dueAt: new \DateTimeImmutable('2026-12-06'),
+            remainingCents: 240000,
+            clientHasEmail: true,
+            remindersSuspended: $suspended,
+            sentStepIds: $sent,
+        );
+
+        $scenario = new Scenario([
+            new Step(self::COURTEOUS, 3, Tone::Courteous, SendMode::Auto, 'Objet', 'Texte'),
+            new Step(self::FIRM, 15, Tone::Firm, SendMode::Auto, 'Objet', 'Texte'),
+            new Step(self::FORMAL, 30, Tone::FormalNotice, SendMode::AfterValidation, 'Objet', 'Texte'),
+        ]);
+
+        return (new NextReminderPolicy())->upcoming($invoice, $scenario, new \DateTimeImmutable($on));
+    }
+
+    public function testUpcomingForIssuedInvoiceIsFirstStepAfterDueDate(): void
+    {
+        $upcoming = $this->upcoming(on: '2026-12-01', status: 'issued');
+
+        self::assertSame(self::COURTEOUS, $upcoming?->step->id);
+        self::assertSame('2026-12-09', $upcoming?->date->format('Y-m-d'));
+    }
+
+    public function testUpcomingIsTodayWhenAStepIsDue(): void
+    {
+        self::assertSame('2026-12-09', $this->upcoming(on: '2026-12-09')?->date->format('Y-m-d'));
+    }
+
+    public function testUpcomingAfterCourteousIsFirmAtDay15(): void
+    {
+        $upcoming = $this->upcoming(on: '2026-12-10', sent: [self::COURTEOUS]);
+
+        self::assertSame(self::FIRM, $upcoming?->step->id);
+        self::assertSame('2026-12-21', $upcoming?->date->format('Y-m-d'));
+    }
+
+    public function testNoUpcomingReminderWhenAllStepsAreSent(): void
+    {
+        self::assertNull($this->upcoming(on: '2027-01-06', sent: [self::COURTEOUS, self::FIRM, self::FORMAL]));
+    }
+
+    public function testNoUpcomingReminderWhenSuspendedOrPaid(): void
+    {
+        self::assertNull($this->upcoming(on: '2026-12-10', suspended: true));
+        self::assertNull($this->upcoming(on: '2026-12-10', status: 'paid'));
     }
 
     private function assertSends(int $stepId, Decision $decision): void

@@ -16,6 +16,8 @@ namespace App\Reminder\Domain;
 final class NextReminderPolicy
 {
     private const REMINDABLE_STATUSES = ['overdue', 'reminded'];
+    /** Une facture émise mais pas encore échue a déjà une prochaine relance prévue */
+    private const UPCOMING_STATUSES = ['issued', 'overdue', 'reminded'];
 
     public function decide(InvoiceSnapshot $invoice, Scenario $scenario, \DateTimeImmutable $today): Decision
     {
@@ -41,6 +43,40 @@ final class NextReminderPolicy
         }
 
         return Decision::send($step);
+    }
+
+    /**
+     * Prochaine relance prévue (aujourd'hui ou plus tard), ou null s'il n'y en a plus.
+     */
+    public function upcoming(InvoiceSnapshot $invoice, Scenario $scenario, \DateTimeImmutable $today): ?UpcomingReminder
+    {
+        if (!in_array($invoice->status, self::UPCOMING_STATUSES, true)
+            || $invoice->remainingCents <= 0
+            || $invoice->remindersSuspended
+            || !$invoice->clientHasEmail) {
+            return null;
+        }
+
+        $daysLate = Days::between($invoice->dueAt, $today);
+        $lastSent = $this->lastSentDelay($invoice, $scenario);
+
+        // Une étape est due aujourd'hui (R3 : la plus avancée)
+        $due = $this->mostAdvancedDueStep($scenario, $daysLate);
+        if (null !== $due && $due->delayDays > $lastSent) {
+            return new UpcomingReminder($due, $today->setTime(0, 0));
+        }
+
+        // Sinon, la première étape encore à venir
+        foreach ($scenario->steps as $step) {
+            if ($step->delayDays > max($lastSent, $daysLate)) {
+                return new UpcomingReminder(
+                    $step,
+                    $invoice->dueAt->setTime(0, 0)->modify(sprintf('+%d days', $step->delayDays)),
+                );
+            }
+        }
+
+        return null;
     }
 
     /**

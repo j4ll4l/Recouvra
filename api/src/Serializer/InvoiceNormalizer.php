@@ -2,7 +2,11 @@
 
 namespace App\Serializer;
 
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use App\Entity\Invoice;
+use App\Reminder\Application\Port\ScenarioReader;
+use App\Reminder\Domain\NextReminderPolicy;
+use App\Reminder\Infrastructure\Doctrine\RemindableInvoiceMapper;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -17,7 +21,9 @@ final class InvoiceNormalizer implements NormalizerInterface, NormalizerAwareInt
 
     private const ALREADY_CALLED = 'invoice_normalizer_already_called';
 
-    public function __construct(private readonly WorkflowInterface $invoiceStateMachine)
+    public function __construct(private readonly WorkflowInterface $invoiceStateMachine, private readonly RemindableInvoiceMapper $mapper,
+        private readonly ScenarioReader $scenarios,
+        private readonly NextReminderPolicy $policy, )
     {
     }
 
@@ -35,6 +41,14 @@ final class InvoiceNormalizer implements NormalizerInterface, NormalizerAwareInt
         // On ajoute les actions que l'utilisateur peut faire
         if (is_array($normalized)) {
             $normalized['availableTransitions'] = $this->manualTransitions($data);
+
+            // Seulement sur la fiche, dans une liste, ce serait 3 requêtes par facture
+                        // API Platform met ce drapeau quand il normalise les éléments d'une liste
+                        $isCollection = ($context['api_collection_sub_level'] ?? false)
+                        || ($context['root_operation'] ?? null) instanceof CollectionOperationInterface;
+            if (!$isCollection) {
+                $normalized['nextReminder'] = $this->nextReminder($data);
+            }
         }
 
         return $normalized;
@@ -65,5 +79,28 @@ final class InvoiceNormalizer implements NormalizerInterface, NormalizerAwareInt
     public function getSupportedTypes(?string $format): array
     {
         return [Invoice::class => false];
+    }
+
+    /**
+     * @return array{date: string, tone: string, delayDays: int}|null
+     */
+    private function nextReminder(Invoice $invoice): ?array
+    {
+        $scenario = $this->scenarios->findDefault((int) $invoice->getCompany()?->getId());
+        if (null === $scenario) {
+            return null;
+        }
+
+        $upcoming = $this->policy->upcoming(
+            $this->mapper->toRemindable($invoice)->snapshot,
+            $scenario,
+            new \DateTimeImmutable('today'),
+        );
+
+        return null === $upcoming ? null : [
+            'date' => $upcoming->date->format('Y-m-d'),
+            'tone' => $upcoming->step->tone->value,
+            'delayDays' => $upcoming->step->delayDays,
+        ];
     }
 }
