@@ -8,7 +8,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ReminderScenarioRepository::class)]
-class ReminderScenario
+#[ORM\UniqueConstraint(name: 'uniq_scenario_default_per_company', columns: ['company_id'], options: ['where' => 'is_default'])] class ReminderScenario
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -28,6 +28,9 @@ class ReminderScenario
     #[ORM\OneToMany(targetEntity: ReminderStep::class, mappedBy: 'scenario', orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
     private Collection $steps;
+
+    #[ORM\Column(options: ['default' => false])]
+    private bool $isDefault = false;
 
     public function __construct()
     {
@@ -89,6 +92,18 @@ class ReminderScenario
                 $step->setScenario(null);
             }
         }
+
+        return $this;
+    }
+
+    public function isDefault(): bool
+    {
+        return $this->isDefault;
+    }
+
+    public function setIsDefault(bool $isDefault): static
+    {
+        $this->isDefault = $isDefault;
 
         return $this;
     }

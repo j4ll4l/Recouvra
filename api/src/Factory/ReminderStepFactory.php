@@ -70,6 +70,7 @@ final class ReminderStepFactory extends PersistentObjectFactory
         return $this->with([
             'position' => 3,
             'delayDays' => 30,
+            'sendMode' => 'after_validation',
             'tone' => 'formal_notice',
             'subject' => 'Mise en demeure – facture {numero}',
             'body' => 'Madame, Monsieur, nous vous mettons en demeure de régler la somme de {montant} € au titre de la facture {numero} sous 8 jours, faute de quoi nous engagerons une procédure de recouvrement.',

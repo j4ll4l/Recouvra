@@ -42,6 +42,9 @@ class ReminderStep
     #[ORM\OneToMany(targetEntity: Reminder::class, mappedBy: 'step')]
     private Collection $reminders;
 
+    #[ORM\Column(length: 20, options: ['default' => 'auto'])]
+    private string $sendMode = 'auto';
+
     public function __construct()
     {
         $this->reminders = new ArrayCollection();
@@ -150,6 +153,18 @@ class ReminderStep
                 $reminder->setStep(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getSendMode(): string
+    {
+        return $this->sendMode;
+    }
+
+    public function setSendMode(string $sendMode): static
+    {
+        $this->sendMode = $sendMode;
 
         return $this;
     }

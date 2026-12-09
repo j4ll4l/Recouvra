@@ -36,6 +36,7 @@ final class ReminderScenarioFactory extends PersistentObjectFactory
         return [
             'company' => CompanyFactory::new(),
             'name' => 'Relance standard',
+            'isDefault' => true,
         ];
     }
 
