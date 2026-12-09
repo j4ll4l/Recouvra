@@ -10,6 +10,7 @@ const links = [
   { to: '/dashboard', label: 'Tableau de bord', short: 'Accueil', icon: 'home' },
   { to: '/dashboard/factures', label: 'Factures', short: 'Factures', icon: 'file' },
   { to: '/dashboard/clients', label: 'Clients', short: 'Clients', icon: 'users' },
+  { to: '/dashboard/relances/scenarios', label: 'Relances', short: 'Relances', icon: 'bell' },
 ] as const
 
 // Lien actif : correspondance exacte pour l'accueil, par préfixe pour le reste (/dashboard/factures/12…)

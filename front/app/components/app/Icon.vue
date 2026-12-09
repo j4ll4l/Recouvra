@@ -6,6 +6,7 @@ const paths = {
   users: 'M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M21 20v-2a4 4 0 0 0-3-3.9M15.5 3.1a3.5 3.5 0 0 1 0 6.8',
   plus: 'M12 5v14M5 12h14',
   logout: 'M15 4h4v16h-4M10 17l-5-5 5-5M5 12h11',
+  bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
 } as const
 
 withDefaults(defineProps<{
