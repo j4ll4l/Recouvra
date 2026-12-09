@@ -2,17 +2,27 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use App\Repository\ReminderScenarioRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: ReminderScenarioRepository::class)]
-#[ORM\UniqueConstraint(name: 'uniq_scenario_default_per_company', columns: ['company_id'], options: ['where' => 'is_default'])] class ReminderScenario
+#[ORM\UniqueConstraint(name: 'uniq_scenario_default_per_company', columns: ['company_id'], options: ['where' => 'is_default'])]
+#[ApiResource(
+    operations: [new Get(), new GetCollection()],
+    normalizationContext: ['groups' => ['scenario:read']],
+)]
+class ReminderScenario
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['scenario:read'])]
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'reminderScenarios')]
@@ -20,6 +30,7 @@ use Doctrine\ORM\Mapping as ORM;
     private ?Company $company = null;
 
     #[ORM\Column(length: 100)]
+    #[Groups(['scenario:read'])]
     private ?string $name = null;
 
     /**
@@ -27,6 +38,7 @@ use Doctrine\ORM\Mapping as ORM;
      */
     #[ORM\OneToMany(targetEntity: ReminderStep::class, mappedBy: 'scenario', orphanRemoval: true)]
     #[ORM\OrderBy(['delayDays' => 'ASC'])]
+    #[Groups(['scenario:read'])]
     private Collection $steps;
 
     #[ORM\Column(options: ['default' => false])]
