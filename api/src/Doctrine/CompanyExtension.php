@@ -9,12 +9,26 @@ use ApiPlatform\Metadata\Operation;
 use App\Entity\Client;
 use App\Entity\Invoice;
 use App\Entity\Payment;
+use App\Entity\ReminderScenario;
+use App\Entity\ReminderStep;
 use App\Entity\User;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\SecurityBundle\Security;
 
 final class CompanyExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
+    /**
+     * Ressources filtrées par entreprise, et relation à suivre pour atteindre `company`
+     * (null : la ressource a elle-même un champ company).
+     */
+    private const COMPANY_PATH = [
+        Client::class => null,
+        Invoice::class => null,
+        ReminderScenario::class => null,
+        Payment::class => 'invoice',
+        ReminderStep::class => 'scenario',
+    ];
+
     public function __construct(private readonly Security $security)
     {
     }
@@ -45,31 +59,31 @@ final class CompanyExtension implements QueryCollectionExtensionInterface, Query
         QueryNameGeneratorInterface $queryNameGenerator,
         string $resourceClass,
     ): void {
-        if (!in_array($resourceClass, [Client::class, Invoice::class, Payment::class], true)) {
+        if (!array_key_exists($resourceClass, self::COMPANY_PATH)) {
             return;
         }
 
         $user = $this->security->getUser();
 
-        // Si l'utilisateur n’est pas identifié on ne renvoie rien
+        // Si l'utilisateur n'est pas identifié on ne renvoie rien
         if (!$user instanceof User) {
             $queryBuilder->andWhere('1 = 0');
 
             return;
         }
 
-        $rootAlias = $queryBuilder->getRootAliases()[0];
-        $param = $queryNameGenerator->generateParameterName('company');
-
-        if (Payment::class === $resourceClass) {
-            // Pour Payment on passe par sa facture
-            $invoiceAlias = $queryNameGenerator->generateJoinAlias('invoice');
-            $queryBuilder->join(sprintf('%s.invoice', $rootAlias), $invoiceAlias)
-                ->andWhere(sprintf('%s.company = :%s', $invoiceAlias, $param));
-        } else {
-            $queryBuilder->andWhere(sprintf('%s.company = :%s', $rootAlias, $param));
+        // L'entité qui porte le champ company : la ressource elle-même, ou son parent
+        $ownerAlias = $queryBuilder->getRootAliases()[0];
+        $parent = self::COMPANY_PATH[$resourceClass];
+        if (null !== $parent) {
+            $parentAlias = $queryNameGenerator->generateJoinAlias($parent);
+            $queryBuilder->join(sprintf('%s.%s', $ownerAlias, $parent), $parentAlias);
+            $ownerAlias = $parentAlias;
         }
 
-        $queryBuilder->setParameter($param, $user->getCompany());
+        $param = $queryNameGenerator->generateParameterName('company');
+        $queryBuilder
+            ->andWhere(sprintf('%s.company = :%s', $ownerAlias, $param))
+            ->setParameter($param, $user->getCompany());
     }
 }

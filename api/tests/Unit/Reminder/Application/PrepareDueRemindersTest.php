@@ -5,6 +5,7 @@ namespace App\Tests\Unit\Reminder\Application;
 use App\Reminder\Application\PreparationReport;
 use App\Reminder\Application\PrepareDueReminders;
 use App\Reminder\Application\RemindableInvoice;
+use App\Reminder\Application\ReminderRenderer;
 use App\Reminder\Domain\InvoiceSnapshot;
 use App\Reminder\Domain\LatePenaltyCalculator;
 use App\Reminder\Domain\NextReminderPolicy;
@@ -95,7 +96,7 @@ final class PrepareDueRemindersTest extends TestCase
 
     private function prepare(InMemoryReminderStore $store, string $on): PreparationReport
     {
-        $useCase = new PrepareDueReminders($store, $store, $store, new NextReminderPolicy(), new LatePenaltyCalculator());
+        $useCase = new PrepareDueReminders($store, $store, $store, new NextReminderPolicy(), new ReminderRenderer(new LatePenaltyCalculator()));
 
         return $useCase(1, new \DateTimeImmutable($on));
     }
