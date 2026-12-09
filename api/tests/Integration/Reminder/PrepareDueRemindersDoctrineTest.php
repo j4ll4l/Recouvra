@@ -14,12 +14,14 @@ use App\Factory\ReminderScenarioFactory;
 use App\Factory\ReminderStepFactory;
 use App\Reminder\Application\PlannedReminder;
 use App\Reminder\Application\PrepareDueReminders;
+use App\Reminder\Application\ReminderRenderer;
 use App\Reminder\Domain\LatePenaltyCalculator;
 use App\Reminder\Domain\NextReminderPolicy;
 use App\Reminder\Domain\ReminderStatus;
 use App\Reminder\Infrastructure\Doctrine\DoctrinePlannedReminderWriter;
 use App\Reminder\Infrastructure\Doctrine\DoctrineRemindableInvoiceReader;
 use App\Reminder\Infrastructure\Doctrine\DoctrineScenarioReader;
+use App\Reminder\Infrastructure\Doctrine\RemindableInvoiceMapper;
 use App\Repository\ReminderScenarioRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -87,11 +89,11 @@ final class PrepareDueRemindersDoctrineTest extends KernelTestCase
         $scenarios = $this->em()->getRepository(ReminderScenario::class);
 
         $useCase = new PrepareDueReminders(
-            new DoctrineRemindableInvoiceReader($this->em()),
+            new DoctrineRemindableInvoiceReader($this->em(), new RemindableInvoiceMapper()),
             new DoctrineScenarioReader($scenarios),
             new DoctrinePlannedReminderWriter($this->em()),
             new NextReminderPolicy(),
-            new LatePenaltyCalculator(),
+            new ReminderRenderer(new LatePenaltyCalculator()),
         );
 
         return $useCase((int) $company->getId(), new \DateTimeImmutable($on));

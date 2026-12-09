@@ -38,7 +38,7 @@ final class ReminderStepFactory extends PersistentObjectFactory
             'delayDays' => 3,
             'tone' => 'courteous',
             'subject' => 'Rappel facture {numero}',
-            'body' => 'Bonjour {client}, sauf erreur de notre part, la facture {numero} de {montant} € est échue depuis le {echeance}. Merci de procéder au règlement.',
+            'body' => 'Bonjour {client}, sauf erreur de notre part, la facture {numero} de {montant_du} € est échue depuis le {echeance}. Merci de procéder au règlement.',
         ];
     }
 
@@ -48,7 +48,7 @@ final class ReminderStepFactory extends PersistentObjectFactory
             'delayDays' => 3,
             'tone' => 'courteous',
             'subject' => 'Rappel facture {numero}',
-            'body' => 'Bonjour {client}, sauf erreur de notre part, la facture {numero} de {montant} € est échue depuis le {echeance}. Merci de procéder au règlement.',
+            'body' => 'Bonjour {client}, sauf erreur de notre part, la facture {numero} de {montant_du} € est échue depuis le {echeance}. Merci de procéder au règlement.',
         ]);
     }
 
@@ -58,7 +58,7 @@ final class ReminderStepFactory extends PersistentObjectFactory
             'delayDays' => 15,
             'tone' => 'firm',
             'subject' => 'Facture {numero} impayée',
-            'body' => 'Bonjour {client}, malgré notre précédent rappel, la facture {numero} de {montant} € reste impayée depuis {jours_retard} jours. Merci de régulariser sous 8 jours.',
+            'body' => 'Bonjour {client}, malgré notre précédent rappel, la facture {numero} de {montant_du} € reste impayée depuis {jours_retard} jours. Merci de régulariser sous 8 jours.',
         ]);
     }
 
@@ -69,7 +69,7 @@ final class ReminderStepFactory extends PersistentObjectFactory
             'sendMode' => 'after_validation',
             'tone' => 'formal_notice',
             'subject' => 'Mise en demeure – facture {numero}',
-            'body' => 'Madame, Monsieur, nous vous mettons en demeure de régler la somme de {montant} € au titre de la facture {numero} sous 8 jours, faute de quoi nous engagerons une procédure de recouvrement.',
+            'body' => 'Madame, Monsieur, nous vous mettons en demeure de régler la somme de {montant_du} € au titre de la facture {numero} sous 8 jours, faute de quoi nous engagerons une procédure de recouvrement.',
         ]);
     }
 

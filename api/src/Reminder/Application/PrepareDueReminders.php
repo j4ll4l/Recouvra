@@ -5,11 +5,8 @@ namespace App\Reminder\Application;
 use App\Reminder\Application\Port\PlannedReminderWriter;
 use App\Reminder\Application\Port\RemindableInvoiceReader;
 use App\Reminder\Application\Port\ScenarioReader;
-use App\Reminder\Domain\ClientType;
-use App\Reminder\Domain\LatePenaltyCalculator;
 use App\Reminder\Domain\NextReminderPolicy;
 use App\Reminder\Domain\ReminderStatus;
-use App\Reminder\Domain\ReminderTemplate;
 use App\Reminder\Domain\SendMode;
 
 /**
@@ -23,7 +20,7 @@ final class PrepareDueReminders
         private readonly ScenarioReader $scenarios,
         private readonly PlannedReminderWriter $reminders,
         private readonly NextReminderPolicy $policy,
-        private readonly LatePenaltyCalculator $penalties,
+        private readonly ReminderRenderer $renderer,
     ) {
     }
 
@@ -45,20 +42,13 @@ final class PrepareDueReminders
                 continue;
             }
 
-            // Les clients sont des professionnels pas encore de type de client en base
-            $penalty = $this->penalties->compute(
-                $invoice->snapshot->remainingCents,
-                $invoice->snapshot->dueAt,
-                $today,
-                ClientType::Professional,
-            );
-            $variables = ReminderVariables::for($invoice, $today, $penalty);
+            $text = $this->renderer->render($invoice, $decision->step->subject, $decision->step->body, $today);
 
             $planned = new PlannedReminder(
                 invoiceId: $invoice->snapshot->invoiceId,
                 stepId: $decision->step->id,
-                subject: ReminderTemplate::render($decision->step->subject, $variables),
-                body: ReminderTemplate::render($decision->step->body, $variables),
+                subject: $text['subject'],
+                body: $text['body'],
                 status: SendMode::AfterValidation === $decision->step->sendMode
                     ? ReminderStatus::AwaitingValidation
                     : ReminderStatus::Scheduled,
