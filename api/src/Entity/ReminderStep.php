@@ -36,7 +36,7 @@ class ReminderStep
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['step:read', 'scenario:read'])]
+    #[Groups(['step:read', 'scenario:read', 'reminder:read'])]
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'steps')]
@@ -47,12 +47,12 @@ class ReminderStep
     #[ORM\Column]
     #[Assert\NotNull]
     #[Assert\Range(min: 1, max: 365, notInRangeMessage: 'Le délai doit être compris entre {{ min }} et {{ max }} jours.')]
-    #[Groups(['step:read', 'step:write', 'scenario:read'])]
+    #[Groups(['step:read', 'step:write', 'scenario:read', 'reminder:read'])]
     private ?int $delayDays = null;
 
     #[ORM\Column(length: 20)]
     #[Assert\Choice(choices: ['courteous', 'firm', 'formal_notice'], message: 'Ton inconnu.')]
-    #[Groups(['step:read', 'step:write', 'scenario:read'])]
+    #[Groups(['step:read', 'step:write', 'scenario:read', 'reminder:read'])]
     private ?string $tone = null;
 
     #[ORM\Column(length: 200)]
@@ -76,7 +76,7 @@ class ReminderStep
 
     #[ORM\Column(length: 20, options: ['default' => 'auto'])]
     #[Assert\Choice(choices: ['auto', 'after_validation'], message: 'Mode d’envoi inconnu.')]
-    #[Groups(['step:read', 'step:write', 'scenario:read'])]
+    #[Groups(['step:read', 'step:write', 'scenario:read', 'reminder:read'])]
     private string $sendMode = 'auto';
 
     public function __construct()

@@ -15,7 +15,8 @@ use ApiPlatform\Metadata\Post;
 use App\Entity\Traits\TimestampableTrait;
 use App\Repository\InvoiceRepository;
 use App\State\InvoiceCreateProcessor;
-use App\State\InvoiceTransitionProcessor;
+use App\State\InvoiceRemindersProcessor;
+use App\State\WorkflowTransitionProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -42,7 +43,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             input: false,          // pas de corps JSON
             read: true,            // charge la facture (et applique CompanyExtension)
-            processor: InvoiceTransitionProcessor::class,
+            processor: WorkflowTransitionProcessor::class,
             extraProperties: ['transition' => 'dispute'],
             name: 'invoice_dispute',
         ),
@@ -51,7 +52,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             input: false,
             read: true,
-            processor: InvoiceTransitionProcessor::class,
+            processor: WorkflowTransitionProcessor::class,
             extraProperties: ['transition' => 'resolve_dispute'],
             name: 'invoice_resolve_dispute',
         ),
@@ -60,9 +61,27 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             input: false,
             read: true,
-            processor: InvoiceTransitionProcessor::class,
+            processor: WorkflowTransitionProcessor::class,
             extraProperties: ['transition' => 'write_off'],
             name: 'invoice_write_off',
+        ),
+        new Post(
+            uriTemplate: '/invoices/{id}/suspend-reminders',
+            status: 200,
+            input: false,
+            read: true,
+            processor: InvoiceRemindersProcessor::class,
+            extraProperties: ['suspend' => true],
+            name: 'invoice_suspend_reminders',
+        ),
+        new Post(
+            uriTemplate: '/invoices/{id}/resume-reminders',
+            status: 200,
+            input: false,
+            read: true,
+            processor: InvoiceRemindersProcessor::class,
+            extraProperties: ['suspend' => false],
+            name: 'invoice_resume_reminders',
         ),
     ],
     normalizationContext: ['groups' => ['invoice:read']],
@@ -150,6 +169,7 @@ class Invoice
     private Collection $reminders;
 
     #[ORM\Column(nullable: true)]
+    #[Groups(['invoice:read'])]
     private ?\DateTimeImmutable $remindersSuspendedAt = null;
 
     public function __construct()

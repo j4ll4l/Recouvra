@@ -7,6 +7,7 @@ use App\Entity\Client;
 use App\Entity\Company;
 use App\Entity\Invoice;
 use App\Entity\Payment;
+use App\Entity\Reminder;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PostFlushEventArgs;
@@ -85,6 +86,7 @@ final class AuditLogListener
             $entity instanceof Client => ['Client', $entity->getId(), $entity->getCompany()],
             $entity instanceof Invoice => ['Invoice', $entity->getId(), $entity->getCompany()],
             $entity instanceof Payment => ['Payment', $entity->getId(), $entity->getInvoice()?->getCompany()],
+            $entity instanceof Reminder => ['Reminder', $entity->getId(), $entity->getInvoice()?->getCompany()],
             default => [null, null, null],
         };
 

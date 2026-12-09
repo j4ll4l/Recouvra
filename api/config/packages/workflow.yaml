@@ -36,3 +36,32 @@ framework:
                     from: [overdue, reminded, disputed]
                     to: written_off
                     metadata: { manual: true }
+        reminder:
+            type: state_machine
+            audit_trail:
+                enabled: true
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Entity\Reminder
+            initial_marking: scheduled
+            places: [scheduled, awaiting_validation, sent, failed, cancelled]
+            transitions:
+                validate:
+                    from: awaiting_validation
+                    to: scheduled
+                    metadata: { manual: true }
+                cancel:
+                    from: [scheduled, awaiting_validation]
+                    to: cancelled
+                    metadata: { manual: true }
+                send:
+                    from: scheduled
+                    to: sent
+                fail:
+                    from: scheduled
+                    to: failed
+                retry:
+                    from: failed
+                    to: scheduled
