@@ -43,10 +43,10 @@ final class ReminderFactory extends PersistentObjectFactory
         ];
     }
 
-    public function pending(): static
+    public function scheduled(): static
     {
         return $this->with([
-            'status' => 'pending',
+            'status' => 'scheduled',
             'sentAt' => null,
         ]);
     }
@@ -68,5 +68,13 @@ final class ReminderFactory extends PersistentObjectFactory
         return $this
             // ->afterInstantiate(function(Reminder $reminder): void {})
         ;
+    }
+
+    public function awaitingValidation(): static
+    {
+        return $this->with([
+            'status' => 'awaiting_validation',
+            'sentAt' => null,
+        ]);
     }
 }

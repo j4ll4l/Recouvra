@@ -149,6 +149,9 @@ class Invoice
     #[ORM\OneToMany(targetEntity: Reminder::class, mappedBy: 'invoice')]
     private Collection $reminders;
 
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $remindersSuspendedAt = null;
+
     public function __construct()
     {
         $this->payments = new ArrayCollection();
@@ -341,5 +344,17 @@ class Invoice
     public function getRemainingCents(): int
     {
         return ($this->amountTtcCents ?? 0) - $this->getPaidCents();
+    }
+
+    public function getRemindersSuspendedAt(): ?\DateTimeImmutable
+    {
+        return $this->remindersSuspendedAt;
+    }
+
+    public function setRemindersSuspendedAt(?\DateTimeImmutable $remindersSuspendedAt): static
+    {
+        $this->remindersSuspendedAt = $remindersSuspendedAt;
+
+        return $this;
     }
 }

@@ -34,10 +34,16 @@ class Reminder
     private ?string $body = null;
 
     #[ORM\Column(length: 20)]
-    private string $status = 'pending';
+    private string $status = 'scheduled';
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $sentAt = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $failureReason = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $validatedAt = null;
 
     public function getId(): ?int
     {
@@ -112,6 +118,30 @@ class Reminder
     public function setSentAt(?\DateTimeImmutable $sentAt): static
     {
         $this->sentAt = $sentAt;
+
+        return $this;
+    }
+
+    public function getFailureReason(): ?string
+    {
+        return $this->failureReason;
+    }
+
+    public function setFailureReason(?string $failureReason): static
+    {
+        $this->failureReason = $failureReason;
+
+        return $this;
+    }
+
+    public function getValidatedAt(): ?\DateTimeImmutable
+    {
+        return $this->validatedAt;
+    }
+
+    public function setValidatedAt(?\DateTimeImmutable $validatedAt): static
+    {
+        $this->validatedAt = $validatedAt;
 
         return $this;
     }
