@@ -2,18 +2,18 @@
 
 namespace App\Entity;
 
-use App\Entity\Traits\TimestampableTrait;
-use App\Repository\ReminderRepository;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
+use App\Entity\Traits\TimestampableTrait;
+use App\Repository\ReminderRepository;
 use App\State\WorkflowTransitionProcessor;
-use Symfony\Component\Serializer\Attribute\Groups;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: ReminderRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_reminder_invoice_step', columns: ['invoice_id', 'step_id'])]
