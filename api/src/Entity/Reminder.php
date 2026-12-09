@@ -4,12 +4,47 @@ namespace App\Entity;
 
 use App\Entity\Traits\TimestampableTrait;
 use App\Repository\ReminderRepository;
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\ApiResource;
+use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Post;
+use App\State\WorkflowTransitionProcessor;
+use Symfony\Component\Serializer\Attribute\Groups;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ReminderRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_reminder_invoice_step', columns: ['invoice_id', 'step_id'])]
 #[ORM\HasLifecycleCallbacks]
+#[ApiResource(
+    operations: [
+        new Get(),
+        new GetCollection(),
+        new Post(
+            uriTemplate: '/reminders/{id}/validate',
+            status: 200,
+            input: false,
+            read: true,
+            processor: WorkflowTransitionProcessor::class,
+            extraProperties: ['transition' => 'validate'],
+            name: 'reminder_validate',
+        ),
+        new Post(
+            uriTemplate: '/reminders/{id}/cancel',
+            status: 200,
+            input: false,
+            read: true,
+            processor: WorkflowTransitionProcessor::class,
+            extraProperties: ['transition' => 'cancel'],
+            name: 'reminder_cancel',
+        ),
+    ],
+    normalizationContext: ['groups' => ['reminder:read']],
+    order: ['id' => 'DESC'],
+)]
+#[ApiFilter(SearchFilter::class, properties: ['invoice' => 'exact', 'status' => 'exact'])]
 class Reminder
 {
     use TimestampableTrait;
@@ -17,32 +52,41 @@ class Reminder
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
+    #[Groups(['reminder:read'])]
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'reminders')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['reminder:read'])]
     private ?Invoice $invoice = null;
 
     #[ORM\ManyToOne(inversedBy: 'reminders')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['reminder:read'])]
     private ?ReminderStep $step = null;
 
     #[ORM\Column(length: 200)]
+    #[Groups(['reminder:read'])]
     private ?string $subject = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Groups(['reminder:read'])]
     private ?string $body = null;
 
     #[ORM\Column(length: 20)]
+    #[Groups(['reminder:read'])]
     private string $status = 'scheduled';
 
     #[ORM\Column(nullable: true)]
+    #[Groups(['reminder:read'])]
     private ?\DateTimeImmutable $sentAt = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Groups(['reminder:read'])]
     private ?string $failureReason = null;
 
     #[ORM\Column(nullable: true)]
+    #[Groups(['reminder:read'])]
     private ?\DateTimeImmutable $validatedAt = null;
 
     public function getId(): ?int

@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\Operation;
 use App\Entity\Client;
 use App\Entity\Invoice;
 use App\Entity\Payment;
+use App\Entity\Reminder;
 use App\Entity\ReminderScenario;
 use App\Entity\ReminderStep;
 use App\Entity\User;
@@ -27,6 +28,7 @@ final class CompanyExtension implements QueryCollectionExtensionInterface, Query
         ReminderScenario::class => null,
         Payment::class => 'invoice',
         ReminderStep::class => 'scenario',
+        Reminder::class => 'invoice',
     ];
 
     public function __construct(private readonly Security $security)

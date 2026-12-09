@@ -15,7 +15,7 @@ use ApiPlatform\Metadata\Post;
 use App\Entity\Traits\TimestampableTrait;
 use App\Repository\InvoiceRepository;
 use App\State\InvoiceCreateProcessor;
-use App\State\InvoiceTransitionProcessor;
+use App\State\WorkflowTransitionProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -42,7 +42,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             input: false,          // pas de corps JSON
             read: true,            // charge la facture (et applique CompanyExtension)
-            processor: InvoiceTransitionProcessor::class,
+            processor: WorkflowTransitionProcessor::class,
             extraProperties: ['transition' => 'dispute'],
             name: 'invoice_dispute',
         ),
@@ -51,7 +51,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             input: false,
             read: true,
-            processor: InvoiceTransitionProcessor::class,
+            processor: WorkflowTransitionProcessor::class,
             extraProperties: ['transition' => 'resolve_dispute'],
             name: 'invoice_resolve_dispute',
         ),
@@ -60,7 +60,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             status: 200,
             input: false,
             read: true,
-            processor: InvoiceTransitionProcessor::class,
+            processor: WorkflowTransitionProcessor::class,
             extraProperties: ['transition' => 'write_off'],
             name: 'invoice_write_off',
         ),
