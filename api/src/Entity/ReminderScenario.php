@@ -26,7 +26,7 @@ use Doctrine\ORM\Mapping as ORM;
      * @var Collection<int, ReminderStep>
      */
     #[ORM\OneToMany(targetEntity: ReminderStep::class, mappedBy: 'scenario', orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['delayDays' => 'ASC'])]
     private Collection $steps;
 
     #[ORM\Column(options: ['default' => false])]

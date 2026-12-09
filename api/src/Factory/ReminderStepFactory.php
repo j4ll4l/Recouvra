@@ -35,7 +35,6 @@ final class ReminderStepFactory extends PersistentObjectFactory
     {
         return [
             'scenario' => ReminderScenarioFactory::new(),
-            'position' => 1,
             'delayDays' => 3,
             'tone' => 'courteous',
             'subject' => 'Rappel facture {numero}',
@@ -46,7 +45,6 @@ final class ReminderStepFactory extends PersistentObjectFactory
     public function courteous(): static
     {
         return $this->with([
-            'position' => 1,
             'delayDays' => 3,
             'tone' => 'courteous',
             'subject' => 'Rappel facture {numero}',
@@ -57,7 +55,6 @@ final class ReminderStepFactory extends PersistentObjectFactory
     public function firm(): static
     {
         return $this->with([
-            'position' => 2,
             'delayDays' => 15,
             'tone' => 'firm',
             'subject' => 'Facture {numero} impayée',
@@ -68,7 +65,6 @@ final class ReminderStepFactory extends PersistentObjectFactory
     public function formalNotice(): static
     {
         return $this->with([
-            'position' => 3,
             'delayDays' => 30,
             'sendMode' => 'after_validation',
             'tone' => 'formal_notice',
