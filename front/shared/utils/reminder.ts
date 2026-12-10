@@ -1,4 +1,4 @@
-import type { ReminderSendMode, ReminderTone } from '../types'
+import type { ReminderSendMode, ReminderTone, ReminderStatus } from '../types'
 
 export const REMINDER_TONE_LABELS: Record<ReminderTone, string> = {
   courteous: 'Courtois',
@@ -9,6 +9,14 @@ export const REMINDER_TONE_LABELS: Record<ReminderTone, string> = {
 export const SEND_MODE_LABELS: Record<ReminderSendMode, string> = {
   auto: 'Envoi automatique',
   after_validation: 'Après ma validation',
+}
+
+export const REMINDER_STATUS_LABELS: Record<ReminderStatus, string> = {
+  scheduled: 'Programmée',
+  awaiting_validation: 'À valider',
+  sent: 'Envoyée',
+  failed: 'Échec',
+  cancelled: 'Annulée',
 }
 
 /**
