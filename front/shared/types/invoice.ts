@@ -1,5 +1,6 @@
 import type { Iri, IsoDate, JsonLdResource } from './api'
 import type { Client } from './client'
+import type { NextReminder } from './reminder'
 
 /** Statuts présents dans l'API (voir les fixtures) */
 export type InvoiceStatus
@@ -25,6 +26,11 @@ export interface Invoice extends JsonLdResource {
   payments: Iri[]
   /** Actions possibles maintenant, calculées par l'API */
   availableTransitions: InvoiceTransition[]
+  /** Date de suspension, ou null si les relances sont actives */
+  remindersSuspendedAt: IsoDate | null
+  /** Absent dans les listes, null si aucune relance n'est prévue */
+  nextReminder?: NextReminder | null
+
 }
 
 /** Corps d'un POST / PATCH (groupe invoice:write). Le client est envoyé en IRI. */
