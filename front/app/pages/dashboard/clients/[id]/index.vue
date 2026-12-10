@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Invoice } from '#shared/types'
+import type { Invoice, Reminder } from '#shared/types'
 import { formatCents, formatDate } from '#shared/utils/format'
 import { daysBetween } from '#shared/utils/penalties'
 import { formatSiret } from '#shared/utils/siret'
@@ -33,6 +33,33 @@ const isOpen = (invoice: Invoice) => !['paid', 'written_off', 'draft'].includes(
 const openCents = computed(() => list.value.filter(isOpen).reduce((sum, i) => sum + i.amountTtcCents, 0))
 const lateCents = computed(() => list.value.filter(isLate).reduce((sum, i) => sum + i.amountTtcCents, 0))
 const lateCount = computed(() => list.value.filter(isLate).length)
+
+const reminders = useReminders()
+
+const { data: clientReminders } = await useAsyncData(
+  `client-${id}-reminders`,
+  () => (client.value
+    ? reminders.list({ 'invoice.client': client.value['@id'] })
+    : Promise.resolve(null)),
+  { watch: [client] },
+)
+
+// IRI de facture → numéro, pour afficher « F-2026-042 » dans l'historique
+const invoiceNumbers = computed(() =>
+  Object.fromEntries(list.value.map(i => [i['@id'], i.number])),
+)
+
+const tab = ref('factures')
+const tabs = computed(() => [
+  { value: 'factures', label: 'Factures', count: list.value.length },
+  { value: 'historique', label: 'Historique des relances', count: clientReminders.value?.member.length ?? 0 },
+])
+
+const openedReminder = ref<Reminder | null>(null)
+const reminderModalOpen = computed({
+  get: () => openedReminder.value !== null,
+  set: (value) => { if (!value) openedReminder.value = null },
+})
 </script>
 
 <template>
@@ -69,6 +96,16 @@ const lateCount = computed(() => list.value.filter(isLate).length)
           </UiButton>
         </div>
       </header>
+
+      <UiAlert
+        v-if="!client.email"
+        tone="warning"
+      >
+        Ce client n’a pas d’email : il ne recevra pas de relance.
+        <NuxtLink :to="`/dashboard/clients/${id}/modifier`">
+          Ajouter un email
+        </NuxtLink>
+      </UiAlert>
 
       <section
         aria-label="Indicateurs"
@@ -117,7 +154,13 @@ const lateCount = computed(() => list.value.filter(isLate).length)
           <dl class="coords">
             <div>
               <dt>Email</dt>
-              <dd><a :href="`mailto:${client.email}`">{{ client.email }}</a></dd>
+              <dd>
+                <a
+                  v-if="client.email"
+                  :href="`mailto:${client.email}`"
+                >{{ client.email }}</a>
+                <span v-else>—</span>
+              </dd>
             </div>
             <div>
               <dt>Téléphone</dt>
@@ -149,37 +192,63 @@ const lateCount = computed(() => list.value.filter(isLate).length)
           >
             Factures
           </h2>
-          <UiEmptyState
-            v-if="!list.length"
-            title="Aucune facture pour ce client"
-          >
-            <UiButton :to="{ path: '/dashboard/factures/nouvelle', query: { client: client['@id'] } }">
-              Ajouter une facture
-            </UiButton>
-          </UiEmptyState>
-          <ul
-            v-else
-            class="invoices"
-          >
-            <li
-              v-for="invoice in list"
-              :key="invoice.id"
+          <UiTabs
+            v-model="tab"
+            :tabs="tabs"
+            label="Factures et relances du client"
+          />
+
+          <template v-if="tab === 'factures'">
+            <UiEmptyState
+              v-if="!list.length"
+              title="Aucune facture pour ce client"
             >
-              <NuxtLink
-                :to="`/dashboard/factures/${invoice.id}`"
-                class="invoice"
+              <UiButton :to="{ path: '/dashboard/factures/nouvelle', query: { client: client['@id'] } }">
+                Ajouter une facture
+              </UiButton>
+            </UiEmptyState>
+            <ul
+              v-else
+              class="invoices"
+            >
+              <li
+                v-for="invoice in list"
+                :key="invoice.id"
               >
-                <span class="invoice__main">
-                  <strong>{{ invoice.number }}</strong>
-                  <span>
-                    échéance {{ formatDate(invoice.dueAt) }}<template v-if="isLate(invoice)"> · {{ daysBetween(invoice.dueAt, today) }} j de retard</template>
+                <NuxtLink
+                  :to="`/dashboard/factures/${invoice.id}`"
+                  class="invoice"
+                >
+                  <span class="invoice__main">
+                    <strong>{{ invoice.number }}</strong>
+                    <span>
+                      échéance {{ formatDate(invoice.dueAt) }}<template v-if="isLate(invoice)"> · {{ daysBetween(invoice.dueAt, today) }} j de retard</template>
+                    </span>
                   </span>
-                </span>
-                <span class="invoice__amount">{{ formatCents(invoice.amountTtcCents) }}</span>
-                <InvoiceStatusBadge :status="invoice.status" />
-              </NuxtLink>
-            </li>
-          </ul>
+                  <span class="invoice__amount">{{ formatCents(invoice.amountTtcCents) }}</span>
+                  <InvoiceStatusBadge :status="invoice.status" />
+                </NuxtLink>
+              </li>
+            </ul>
+          </template>
+
+          <template v-else>
+            <ReminderTimeline
+              v-if="clientReminders?.member.length"
+              :reminders="clientReminders.member"
+              :invoice-numbers="invoiceNumbers"
+              @open="openedReminder = $event"
+            />
+            <UiEmptyState
+              v-else
+              title="Aucune relance pour ce client"
+            />
+          </template>
+
+          <ReminderContentModal
+            v-model:open="reminderModalOpen"
+            :reminder="openedReminder"
+          />
         </UiCard>
       </div>
     </template>

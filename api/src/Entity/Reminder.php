@@ -44,7 +44,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
     normalizationContext: ['groups' => ['reminder:read']],
     order: ['id' => 'DESC'],
 )]
-#[ApiFilter(SearchFilter::class, properties: ['invoice' => 'exact', 'status' => 'exact'])]
+#[ApiFilter(SearchFilter::class, properties: ['invoice' => 'exact', 'invoice.client' => 'exact', 'status' => 'exact'])]
 class Reminder
 {
     use TimestampableTrait;

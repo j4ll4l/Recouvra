@@ -1,4 +1,4 @@
-import type { Iri, JsonLdResource } from './api'
+import type { Iri, JsonLdResource, IsoDate } from './api'
 
 /** Mêmes valeurs que les enums Tone et SendMode de l'API */
 export type ReminderTone = 'courteous' | 'firm' | 'formal_notice'
@@ -35,4 +35,28 @@ export interface ReminderStepInput {
 export interface ReminderPreview {
   subject: string
   body: string
+}
+
+/** Statuts de la state machine `reminder` de l'API */
+export type ReminderStatus = 'scheduled' | 'awaiting_validation' | 'sent' | 'failed' | 'cancelled'
+
+/** Groupe reminder:read : l'étape est imbriquée (sans objet ni texte), la facture est une IRI */
+export interface Reminder extends JsonLdResource {
+  id: number
+  invoice: Iri
+  step: JsonLdResource & Pick<ReminderStep, 'id' | 'delayDays' | 'tone' | 'sendMode'>
+  /** Texte final, variables déjà remplacées */
+  subject: string
+  body: string
+  status: ReminderStatus
+  sentAt: IsoDate | null
+  failureReason: string | null
+  validatedAt: IsoDate | null
+}
+
+/** Calculée par NextReminderPolicy, seulement sur GET /invoices/{id} */
+export interface NextReminder {
+  date: IsoDate
+  tone: ReminderTone
+  delayDays: number
 }
