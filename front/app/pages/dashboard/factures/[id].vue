@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import type { InvoiceTransition, PaymentMethod } from '#shared/types'
+import type { InvoiceTransition, PaymentMethod, Reminder } from '#shared/types'
 import { INVOICE_ACTIONS } from '#shared/utils/invoice-actions'
 import { INVOICE_STATUS_LABELS } from '#shared/utils/invoice-status'
-import { formatCents, formatDate, parseEurosToCents } from '#shared/utils/format'
-import { idFromIri, paidPercent, PAYMENT_METHOD_LABELS } from '#shared/utils/payment'
+import { REMINDER_TONE_LABELS } from '#shared/utils/reminder'
+import {
+  formatCents,
+  formatDate,
+  parseEurosToCents,
+} from '#shared/utils/format'
+import {
+  idFromIri,
+  paidPercent,
+  PAYMENT_METHOD_LABELS,
+} from '#shared/utils/payment'
 import { computeLatePenalties, daysBetween } from '#shared/utils/penalties'
 import { violationsByField } from '#shared/utils/violations'
 
@@ -17,34 +26,97 @@ const id = Number(route.params.id)
 
 // ---------- Données ----------
 // Une facture inexistante ou d'une autre entreprise renvoie une erreur : on affiche « introuvable »
-const { data: invoice, error, refresh: refreshInvoice } = await useAsyncData(`invoice-${id}`, () => invoices.get(id))
+const {
+  data: invoice,
+  error,
+  refresh: refreshInvoice,
+} = await useAsyncData(`invoice-${id}`, () => invoices.get(id))
 
 const { data: paymentList } = await useAsyncData(
   `invoice-${id}-payments`,
-  () => (invoice.value ? payments.listForInvoice(invoice.value['@id']) : Promise.resolve(null)),
+  () =>
+    invoice.value
+      ? payments.listForInvoice(invoice.value['@id'])
+      : Promise.resolve(null),
   { watch: [invoice] },
 )
 
-useSeoMeta({ title: () => `${invoice.value?.number ?? 'Facture'} | Recouvra`, robots: 'noindex' })
+const reminders = useReminders()
+
+const { data: reminderList } = await useAsyncData(
+  `invoice-${id}-reminders`,
+  () => reminders.list({ invoice: `/api/invoices/${id}` }),
+)
+
+const openedReminder = ref<Reminder | null>(null)
+const reminderModalOpen = computed({
+  get: () => openedReminder.value !== null,
+  set: (value) => {
+    if (!value) openedReminder.value = null
+  },
+})
+
+const togglingReminders = ref(false)
+async function toggleReminders() {
+  if (!invoice.value) return
+  actionError.value = ''
+  togglingReminders.value = true
+  try {
+    // L'API renvoie la facture à jour : remindersSuspendedAt et nextReminder changent d'un coup
+    invoice.value = invoice.value.remindersSuspendedAt
+      ? await reminders.resume(id)
+      : await reminders.suspend(id)
+  }
+  catch {
+    actionError.value = 'Impossible de modifier les relances. Réessayez.'
+  }
+  finally {
+    togglingReminders.value = false
+  }
+}
+
+useSeoMeta({
+  title: () => `${invoice.value?.number ?? 'Facture'} | Recouvra`,
+  robots: 'noindex',
+})
 
 // ---------- Calculs ----------
-const paidCents = computed(() => (paymentList.value?.member ?? []).reduce((sum, p) => sum + p.amountCents, 0))
-const remainingCents = computed(() => Math.max(0, (invoice.value?.amountTtcCents ?? 0) - paidCents.value))
-const percent = computed(() => paidPercent(paidCents.value, invoice.value?.amountTtcCents ?? 0))
-const daysLate = computed(() => (invoice.value ? daysBetween(invoice.value.dueAt, today) : 0))
+const paidCents = computed(() =>
+  (paymentList.value?.member ?? []).reduce((sum, p) => sum + p.amountCents, 0),
+)
+const remainingCents = computed(() =>
+  Math.max(0, (invoice.value?.amountTtcCents ?? 0) - paidCents.value),
+)
+const percent = computed(() =>
+  paidPercent(paidCents.value, invoice.value?.amountTtcCents ?? 0),
+)
+const daysLate = computed(() =>
+  invoice.value ? daysBetween(invoice.value.dueAt, today) : 0,
+)
 
 // Pénalités sur le reste dû, en supposant un client professionnel (L441-10)
 const penalties = computed(() => {
-  if (!invoice.value || remainingCents.value === 0 || daysLate.value <= 0) return null
-  return computeLatePenalties({ amountCents: remainingCents.value, dueAt: invoice.value.dueAt, paidAt: today, clientType: 'professional' })
+  if (!invoice.value || remainingCents.value === 0 || daysLate.value <= 0)
+    return null
+  return computeLatePenalties({
+    amountCents: remainingCents.value,
+    dueAt: invoice.value.dueAt,
+    paidAt: today,
+    clientType: 'professional',
+  })
 })
 
 // ---------- Enregistrer un paiement ----------
 const modalOpen = ref(false)
 const success = ref('')
-const form = reactive({ amount: '', paidAt: today, method: 'transfer' as PaymentMethod })
+const form = reactive({
+  amount: '',
+  paidAt: today,
+  method: 'transfer' as PaymentMethod,
+})
 const errors = reactive({ amount: '', paidAt: '', method: '', form: '' })
-const clearErrors = () => Object.assign(errors, { amount: '', paidAt: '', method: '', form: '' })
+const clearErrors = () =>
+  Object.assign(errors, { amount: '', paidAt: '', method: '', form: '' })
 const sending = ref(false)
 
 // ---------- Changer le statut ----------
@@ -54,7 +126,9 @@ const runningAction = ref<InvoiceTransition | null>(null)
 const pendingConfirm = ref<InvoiceTransition | null>(null)
 const confirmOpen = computed({
   get: () => pendingConfirm.value !== null,
-  set: (open: boolean) => { if (!open) pendingConfirm.value = null },
+  set: (open: boolean) => {
+    if (!open) pendingConfirm.value = null
+  },
 })
 
 function requestAction(transition: InvoiceTransition) {
@@ -74,7 +148,8 @@ async function runAction(transition: InvoiceTransition) {
   }
   catch {
     // 422 si quelqu'un a changé le statut entre-temps : le message de l'API est technique
-    actionError.value = 'Cette action n’est plus possible. Rechargez la page pour voir le statut actuel.'
+    actionError.value
+      = 'Cette action n’est plus possible. Rechargez la page pour voir le statut actuel.'
   }
   finally {
     runningAction.value = null
@@ -95,14 +170,23 @@ async function submitPayment() {
   const amountCents = parseEurosToCents(form.amount)
 
   // Contrôles rapides côté navigateur ; l'API refait tout (règle R11 comprise)
-  if (amountCents === null || amountCents <= 0) errors.amount = 'Entrez un montant, par exemple 1 250,00.'
-  else if (amountCents > remainingCents.value) errors.amount = `Le montant dépasse le reste dû (${formatCents(remainingCents.value)}).`
-  if (!form.paidAt || form.paidAt > today) errors.paidAt = 'La date ne peut pas être dans le futur.'
-  if (errors.amount || errors.paidAt || !invoice.value || amountCents === null) return
+  if (amountCents === null || amountCents <= 0)
+    errors.amount = 'Entrez un montant, par exemple 1 250,00.'
+  else if (amountCents > remainingCents.value)
+    errors.amount = `Le montant dépasse le reste dû (${formatCents(remainingCents.value)}).`
+  if (!form.paidAt || form.paidAt > today)
+    errors.paidAt = 'La date ne peut pas être dans le futur.'
+  if (errors.amount || errors.paidAt || !invoice.value || amountCents === null)
+    return
 
   sending.value = true
   try {
-    await payments.create({ invoice: invoice.value['@id'], amountCents, paidAt: form.paidAt, method: form.method })
+    await payments.create({
+      invoice: invoice.value['@id'],
+      amountCents,
+      paidAt: form.paidAt,
+      method: form.method,
+    })
     modalOpen.value = false
     success.value = `Paiement de ${formatCents(amountCents)} enregistré.`
     await refreshInvoice()
@@ -119,7 +203,8 @@ async function submitPayment() {
       errors.form = fieldErrors[''] ?? ''
     }
     else {
-      errors.form = 'Le paiement n’a pas pu être enregistré. Réessayez dans un instant.'
+      errors.form
+        = 'Le paiement n’a pas pu être enregistré. Réessayez dans un instant.'
     }
   }
   finally {
@@ -155,7 +240,9 @@ async function submitPayment() {
             <InvoiceStatusBadge :status="invoice.status" />
           </div>
           <p class="detail__client">
-            <NuxtLink :to="`/dashboard/clients/${idFromIri(invoice.client['@id'])}`">
+            <NuxtLink
+              :to="`/dashboard/clients/${idFromIri(invoice.client['@id'])}`"
+            >
               {{ invoice.client.name }}
             </NuxtLink>
           </p>
@@ -263,7 +350,9 @@ async function submitPayment() {
             </h3>
             <dl class="amounts">
               <div>
-                <dt>Pénalités ({{ penalties.rate.toLocaleString('fr-FR') }} %)</dt>
+                <dt>
+                  Pénalités ({{ penalties.rate.toLocaleString("fr-FR") }} %)
+                </dt>
                 <dd>{{ formatCents(penalties.penaltyCents) }}</dd>
               </div>
               <div>
@@ -303,7 +392,8 @@ async function submitPayment() {
             v-for="payment in paymentList.member"
             :key="payment.id"
           >
-            <span>{{ formatDate(payment.paidAt) }} · {{ PAYMENT_METHOD_LABELS[payment.method] }}</span>
+            <span>{{ formatDate(payment.paidAt) }} ·
+              {{ PAYMENT_METHOD_LABELS[payment.method] }}</span>
             <strong>{{ formatCents(payment.amountCents) }}</strong>
           </li>
         </ul>
@@ -316,9 +406,49 @@ async function submitPayment() {
         >
           Relances
         </h2>
+        <div class="reminders__head">
+          <p v-if="invoice.remindersSuspendedAt">
+            Relances suspendues depuis le
+            {{ formatDate(invoice.remindersSuspendedAt) }}
+          </p>
+          <p v-else-if="invoice.nextReminder">
+            Prochaine relance le
+            <strong>{{ formatDate(invoice.nextReminder.date) }}</strong> · J+{{
+              invoice.nextReminder.delayDays
+            }}
+            · {{ REMINDER_TONE_LABELS[invoice.nextReminder.tone] }}
+          </p>
+          <p v-else>
+            Aucune relance prévue.
+          </p>
+
+          <UiButton
+            variant="outline"
+            :disabled="togglingReminders"
+            @click="toggleReminders"
+          >
+            {{
+              invoice.remindersSuspendedAt
+                ? "Reprendre les relances"
+                : "Suspendre les relances"
+            }}
+          </UiButton>
+        </div>
+
+        <ReminderTimeline
+          v-if="reminderList?.member.length"
+          :reminders="reminderList.member"
+          @open="openedReminder = $event"
+        />
         <UiEmptyState
-          title="Arrive avec le module de relances"
-          text="Vous verrez ici les relances envoyées et programmées pour cette facture."
+          v-else
+          title="Aucune relance pour l’instant"
+          text="Les relances envoyées et programmées apparaîtront ici."
+        />
+
+        <ReminderContentModal
+          v-model:open="reminderModalOpen"
+          :reminder="openedReminder"
         />
       </UiCard>
 
