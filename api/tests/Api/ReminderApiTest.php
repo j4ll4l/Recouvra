@@ -112,4 +112,32 @@ final class ReminderApiTest extends AbstractApiTestCase
             'sentAt' => 'sent' === $status ? new \DateTimeImmutable('-1 day') : null,
         ]);
     }
+
+    public function testListsRemindersOfAClientAcrossInvoices(): void
+    {
+        $company = $this->company();
+        $client = ClientFactory::createOne(['company' => $company]);
+        $f1 = InvoiceFactory::createOne(['company' => $company, 'client' => $client, 'status' => 'overdue']);
+        $f2 = InvoiceFactory::createOne(['company' => $company, 'client' => $client, 'status' => 'overdue']);
+        $this->reminder($f1, 'sent', 3);
+        $this->reminder($f2, 'sent', 3);
+        $this->reminder($this->invoice($company), 'sent', 3); // autre client
+
+        $this->loginAs('marc@test.fr')->request('GET', '/api/reminders?invoice.client=/api/clients/'.$client->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['totalItems' => 2]);
+    }
+
+    public function testClientFilterOnAnotherCompanyReturnsNothing(): void
+    {
+        $this->company();
+        $otherInvoice = $this->invoice(CompanyFactory::createOne());
+        $this->reminder($otherInvoice, 'sent', 3);
+
+        $this->loginAs('marc@test.fr')->request('GET', '/api/reminders?invoice.client=/api/clients/'.$otherInvoice->getClient()->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['totalItems' => 0]);
+    }
 }
