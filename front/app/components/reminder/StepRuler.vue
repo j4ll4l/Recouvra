@@ -66,4 +66,20 @@ const selected = defineModel<number | null>({ required: true })
 .ruler__tone {
   font-size: var(--text-sm);
 }
+
+/* Mobile : boutons plus compacts, les 3 étapes tiennent sur la largeur */
+@media (max-width: 699px) {
+  .ruler__step {
+    min-width: 88px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .ruler__day {
+    font-size: var(--text-base);
+  }
+
+  .ruler__tone {
+    font-size: var(--text-xs);
+  }
+}
 </style>
