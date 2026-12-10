@@ -10,6 +10,7 @@ const links = [
   { to: '/dashboard', label: 'Tableau de bord', short: 'Accueil', icon: 'home' },
   { to: '/dashboard/factures', label: 'Factures', short: 'Factures', icon: 'file' },
   { to: '/dashboard/clients', label: 'Clients', short: 'Clients', icon: 'users' },
+  { to: '/dashboard/relances/scenarios', label: 'Relances', short: 'Relances', icon: 'bell' },
 ] as const
 
 // Lien actif : correspondance exacte pour l'accueil, par préfixe pour le reste (/dashboard/factures/12…)
@@ -215,7 +216,8 @@ async function logout() {
   left: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-items: center;
   height: 64px;
   padding-bottom: env(safe-area-inset-bottom);
