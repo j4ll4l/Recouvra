@@ -1,4 +1,4 @@
-.PHONY: help start stop sh db lint test
+.PHONY: help start stop sh db lint test worker-logs failed
 
 DC      = docker compose
 CONSOLE = $(DC) exec php bin/console
@@ -28,3 +28,10 @@ lint: ## Corrige le style et analyse le code (à lancer avant chaque push)
 
 test: ## Lance les tests PHPUnit
 	$(PHP) bin/phpunit
+
+
+worker-logs: ## Affiche les logs du worker Messenger en direct
+	$(DC) logs -f worker
+
+failed: ## Liste les messages en échec (transport failed)
+	$(CONSOLE) messenger:failed:show
