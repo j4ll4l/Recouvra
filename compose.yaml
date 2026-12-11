@@ -19,7 +19,15 @@ services:
   mailpit:
     image: axllent/mailpit
     ports: ["8025:8025"]
+  worker:
+    build: ./api
+    # Même image et même code que php, mais il consomme la file au lieu de servir le HTTP
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M", "-vv"]
+    volumes: ["./api:/app"]
+    depends_on: [database, redis, mailpit]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
 volumes:
   db_data:
 # TODO: config file
-# TODO: worker
