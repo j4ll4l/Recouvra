@@ -41,6 +41,16 @@ const failed = computed(() => lateStatus.value === 'error' || countsStatus.value
 
 const dateLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 const lateDays = (invoice: Invoice) => daysBetween(invoice.dueAt, today)
+
+// ---------- Relances : à valider et 5 dernières envoyées ----------
+const reminders = useReminders()
+const { data: reminderBlock } = await useAsyncData('dashboard-reminders', async () => {
+  const [toValidate, sent] = await Promise.all([
+    reminders.list({ status: 'awaiting_validation' }),
+    reminders.list({ status: 'sent', itemsPerPage: 5 }),
+  ])
+  return { toValidate, sent: sent.member }
+})
 </script>
 
 <template>
@@ -176,12 +186,51 @@ const lateDays = (invoice: Invoice) => daysBetween(invoice.dueAt, today)
           id="relances-titre"
           class="block__title"
         >
-          Relances des 7 prochains jours
+          Relances
         </h2>
+
+        <UiAlert
+          v-if="reminderBlock?.toValidate.totalItems"
+          tone="warning"
+        >
+          {{ reminderBlock.toValidate.totalItems }} mise(s) en demeure à valider.
+          <NuxtLink to="/dashboard/relances">
+            Les valider
+          </NuxtLink>
+        </UiAlert>
+
+        <ul
+          v-if="reminderBlock?.sent.length"
+          class="todo"
+        >
+          <li
+            v-for="reminder in reminderBlock.sent"
+            :key="reminder.id"
+          >
+            <NuxtLink
+              :to="`/dashboard/factures/${reminder.invoice.id}`"
+              class="todo__row"
+            >
+              <span class="todo__client">
+                <strong>{{ reminder.invoice.client.name }}</strong>
+                <span>{{ reminder.invoice.number }} · envoyée le {{ formatDate(reminder.sentAt ?? '') }}</span>
+              </span>
+              <ReminderStatusBadge :status="reminder.status" />
+            </NuxtLink>
+          </li>
+        </ul>
         <UiEmptyState
-          title="Arrive avec le module de relances"
-          text="Vous verrez ici les relances programmées et les mises en demeure à valider."
+          v-else
+          title="Aucune relance envoyée"
+          text="Les dernières relances envoyées apparaîtront ici."
         />
+
+        <NuxtLink
+          to="/dashboard/relances"
+          class="block__more"
+        >
+          Voir toutes les relances →
+        </NuxtLink>
       </UiCard>
     </div>
   </div>
@@ -327,6 +376,11 @@ const lateDays = (invoice: Invoice) => daysBetween(invoice.dueAt, today)
 
 .todo__amount {
   font-variant-numeric: tabular-nums;
+}
+
+.block__more { display: inline-block;
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
 }
 
 @media (min-width: 768px) {
