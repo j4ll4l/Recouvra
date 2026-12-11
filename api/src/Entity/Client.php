@@ -54,7 +54,7 @@ class Client
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['client:read'])]
+    #[Groups(['client:read', 'reminder:read'])]
     private ?int $id = null;
 
     // Pas de groupe : remplie depuis l'utilisateur connecté (après le JWT)
@@ -64,7 +64,7 @@ class Client
 
     // invoice:read → le nom du client apparaît dans le JSON de la facture
     #[ORM\Column(length: 150)]
-    #[Groups(['client:read', 'client:write', 'invoice:read'])]
+    #[Groups(['client:read', 'client:write', 'invoice:read', 'reminder:read'])]
     #[Assert\NotBlank, Assert\Length(max: 150)]
     private ?string $name = null;
 

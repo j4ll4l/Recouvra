@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\DateFilter;
+use ApiPlatform\Doctrine\Orm\Filter\ExistsFilter;
 use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
@@ -95,6 +96,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 ])]
 #[ApiFilter(OrderFilter::class, properties: ['dueAt', 'issuedAt', 'amountTtcCents'])]
 #[ApiFilter(DateFilter::class, properties: ['dueAt'])]
+#[ApiFilter(ExistsFilter::class, properties: ['remindersSuspendedAt'])]
 class Invoice
 {
     use TimestampableTrait;
@@ -102,7 +104,7 @@ class Invoice
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['invoice:read'])]
+    #[Groups(['invoice:read', 'reminder:read'])]
     private ?int $id = null;
 
     // Pas de groupe : remplie depuis l'utilisateur connecté (après le JWT)
@@ -112,12 +114,12 @@ class Invoice
 
     #[ORM\ManyToOne(inversedBy: 'invoices')]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['invoice:read', 'invoice:write'])]
+    #[Groups(['invoice:read', 'invoice:write', 'reminder:read'])]
     #[Assert\NotNull]
     private ?Client $client = null;
 
     #[ORM\Column(length: 50)]
-    #[Groups(['invoice:read', 'invoice:write'])]
+    #[Groups(['invoice:read', 'invoice:write', 'reminder:read'])]
     #[Assert\NotBlank, Assert\Length(max: 50)]
     private ?string $number = null;
 

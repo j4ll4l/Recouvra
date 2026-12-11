@@ -37,6 +37,11 @@ final class InvoiceNormalizer implements NormalizerInterface, NormalizerAwareInt
         // Normalisation d'API Platform (groupes invoice:read)
         $context[self::ALREADY_CALLED] = true;
         $normalized = $this->normalizer->normalize($data, $format, $context);
+        // Facture imbriquée dans une autre ressource (relance), numéro et client suffisent
+        $rootClass = ($context['root_operation'] ?? null)?->getClass();
+        if (null !== $rootClass && Invoice::class !== $rootClass) {
+            return $normalized;
+        }
 
         // On ajoute les actions que l'utilisateur peut faire
         if (is_array($normalized)) {
