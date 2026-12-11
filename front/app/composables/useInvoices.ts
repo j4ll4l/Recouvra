@@ -12,6 +12,8 @@ export interface InvoiceFilters {
   'number'?: string
   'order[dueAt]'?: SortDirection
   'order[amountTtcCents]'?: SortDirection
+  /** true seulement pour les factures dont les relances sont suspendues */
+  'exists[remindersSuspendedAt]'?: boolean
 }
 
 export function useInvoices() {
