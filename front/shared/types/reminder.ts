@@ -43,7 +43,12 @@ export type ReminderStatus = 'scheduled' | 'awaiting_validation' | 'sent' | 'fai
 /** Groupe reminder:read : l'étape est imbriquée (sans objet ni texte), la facture est une IRI */
 export interface Reminder extends JsonLdResource {
   id: number
-  invoice: Iri
+  /** Facture imbriquée par l'API, numéro et client seulement */
+  invoice: JsonLdResource & {
+    id: number
+    number: string
+    client: JsonLdResource & { id: number, name: string }
+  }
   step: JsonLdResource & Pick<ReminderStep, 'id' | 'delayDays' | 'tone' | 'sendMode'>
   /** Texte final, variables déjà remplacées */
   subject: string

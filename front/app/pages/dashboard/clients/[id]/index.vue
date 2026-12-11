@@ -44,11 +44,6 @@ const { data: clientReminders } = await useAsyncData(
   { watch: [client] },
 )
 
-// IRI de facture → numéro, pour afficher « F-2026-042 » dans l'historique
-const invoiceNumbers = computed(() =>
-  Object.fromEntries(list.value.map(i => [i['@id'], i.number])),
-)
-
 const tab = ref('factures')
 const tabs = computed(() => [
   { value: 'factures', label: 'Factures', count: list.value.length },
@@ -236,7 +231,7 @@ const reminderModalOpen = computed({
             <ReminderTimeline
               v-if="clientReminders?.member.length"
               :reminders="clientReminders.member"
-              :invoice-numbers="invoiceNumbers"
+              show-invoice
               @open="openedReminder = $event"
             />
             <UiEmptyState
