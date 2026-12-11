@@ -79,6 +79,19 @@ final class ReminderApiTest extends AbstractApiTestCase
         self::assertJsonContains(['totalItems' => 0]);
     }
 
+    public function testReminderEmbedsInvoiceNumberAndClientName(): void
+    {
+        $invoice = $this->invoice($this->company());
+        $this->reminder($invoice, 'sent', 3);
+
+        $data = $this->loginAs('marc@test.fr')->request('GET', '/api/reminders')->toArray();
+        $embedded = $data['member'][0]['invoice'];
+
+        self::assertSame($invoice->getNumber(), $embedded['number']);
+        self::assertSame($invoice->getClient()->getName(), $embedded['client']['name']);
+        self::assertArrayNotHasKey('nextReminder', $embedded);
+    }
+
     private function company(): Company
     {
         $company = CompanyFactory::createOne();

@@ -5,8 +5,8 @@ import { formatDate } from '#shared/utils/format'
 
 defineProps<{
   reminders: Reminder[]
-  /** Fiche client : IRI de facture → numéro, pour afficher « F-2026-042 » */
-  invoiceNumbers?: Record<string, string>
+  /** Fiche client : affiche le numéro de facture sur chaque relance */
+  showInvoice?: boolean
 }>()
 const emit = defineEmits<{ open: [reminder: Reminder] }>()
 </script>
@@ -23,7 +23,7 @@ const emit = defineEmits<{ open: [reminder: Reminder] }>()
         <ReminderStatusBadge :status="r.status" />
       </div>
       <p class="timeline__meta">
-        <span v-if="invoiceNumbers">{{ invoiceNumbers[r.invoice] ?? '—' }} · </span>
+        <span v-if="showInvoice">{{ r.invoice.number }} · </span>
         <span v-if="r.sentAt">Envoyée le {{ formatDate(r.sentAt) }}</span>
         <span v-else-if="r.status === 'failed'">{{ r.failureReason }}</span>
       </p>

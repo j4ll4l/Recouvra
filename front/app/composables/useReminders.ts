@@ -21,5 +21,14 @@ export function useReminders() {
 
     resume: (invoiceId: number) =>
       api<Invoice>(`/invoices/${invoiceId}/resume-reminders`, { method: 'POST' }),
+
+    /** Mise en demeure à valider → programmée. L'API renvoie la relance à jour */
+    validate: (reminderId: number) =>
+      api<Reminder>(`/reminders/${reminderId}/validate`, { method: 'POST' }),
+
+    /** L'API renvoie la relance à jour (status: 'cancelled') */
+    cancel: (reminderId: number) =>
+      api<Reminder>(`/reminders/${reminderId}/cancel`, { method: 'POST' }),
+
   }
 }

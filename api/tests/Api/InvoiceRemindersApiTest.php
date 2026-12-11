@@ -46,6 +46,21 @@ final class InvoiceRemindersApiTest extends AbstractApiTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testListsOnlyInvoicesWithSuspendedReminders(): void
+    {
+        $suspended = $this->invoiceOfMarc(new \DateTimeImmutable());
+        InvoiceFactory::createOne([
+            'company' => $suspended->getCompany(),
+            'client' => $suspended->getClient(),
+            'status' => 'reminded',
+        ]);
+
+        $data = $this->loginAs('marc@test.fr')->request('GET', '/api/invoices?exists[remindersSuspendedAt]=true')->toArray();
+
+        self::assertSame(1, $data['totalItems']);
+        self::assertSame($suspended->getId(), $data['member'][0]['id']);
+    }
+
     private function invoiceOfMarc(?\DateTimeImmutable $suspendedAt = null): Invoice
     {
         $company = CompanyFactory::createOne();
