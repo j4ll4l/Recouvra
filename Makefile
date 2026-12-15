@@ -17,10 +17,12 @@ sh: ## Ouvre un terminal dans le conteneur PHP
 	$(DC) exec php sh
 
 db: ## Recrée la base, lance les migrations et charge les fixtures
+	$(DC) stop worker
 	$(CONSOLE) doctrine:database:drop --force --if-exists
 	$(CONSOLE) doctrine:database:create
 	$(CONSOLE) doctrine:migrations:migrate --no-interaction
 	$(CONSOLE) doctrine:fixtures:load --no-interaction
+	$(DC) start worker
 
 lint: ## Corrige le style et analyse le code (à lancer avant chaque push)
 	$(PHP) vendor/bin/php-cs-fixer fix
