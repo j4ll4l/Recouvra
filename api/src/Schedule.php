@@ -27,7 +27,8 @@ final class Schedule implements ScheduleProviderInterface
             // Worker arrêté 3 jours : une seule tournée de rattrapage, pas trois
             ->processOnlyLastMissedRun(true)
             // Deux workers ne lancent jamais la tournée en même temps (verrou dans Redis)
-            ->lock($this->lockFactory->createLock('daily-reminders'))
+            // 60 s : si un worker est tué sans rendre le verrou, le suivant le récupère au bout d'une minute
+            ->lock($this->lockFactory->createLock('daily-reminders', 60))
             // Du lundi au vendredi à 9 h, heure de Paris (heure d'été comprise)
             ->add(RecurringMessage::cron('0 9 * * 1-5', new RunDailyReminders(), new \DateTimeZone('Europe/Paris')));
     }
