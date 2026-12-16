@@ -1,0 +1,8 @@
+services:
+    App\AI\LlmClient:
+        alias: App\AI\FakeLlmClient
+        public: true
+
+    App\AI\FakeLlmClient:
+        autowire: true
+        public: true
