@@ -378,6 +378,12 @@ async function submitPayment() {
         >
           Document
         </h2>
+        <UiAlert
+          v-if="route.query.pdf === 'echec' && !invoice.hasPdf"
+          tone="warning"
+        >
+          La facture est enregistrée, mais le PDF n’a pas pu être joint. Déposez-le ci-dessous.
+        </UiAlert>
         <p
           v-if="invoice.hasPdf"
           class="pdf__actions"

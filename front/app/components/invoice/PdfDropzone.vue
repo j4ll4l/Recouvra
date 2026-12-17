@@ -3,8 +3,12 @@ import { violationsByField } from '#shared/utils/violations'
 
 const MAX_BYTES = 5 * 1024 * 1024
 
-const props = defineProps<{ invoiceId: number }>()
-const emit = defineEmits<{ uploaded: [] }>()
+/**
+ * Avec invoiceId : envoie le PDF tout de suite (fiche facture).
+ * Sans invoiceId : garde seulement le fichier choisi (formulaire de création, la facture n'existe pas encore).
+ */
+const props = defineProps<{ invoiceId?: number }>()
+const emit = defineEmits<{ uploaded: [], selected: [file: File] }>()
 
 const invoices = useInvoices()
 const input = ref<HTMLInputElement | null>(null)
@@ -27,6 +31,12 @@ async function send(file: File | undefined) {
 
   error.value = checkFile(file)
   if (error.value) return
+
+  if (props.invoiceId === undefined) {
+    success.value = `« ${file.name} » sera joint à l’enregistrement de la facture.`
+    emit('selected', file)
+    return
+  }
 
   sending.value = true
   try {

@@ -31,6 +31,8 @@ const form = reactive({
 const errors = ref<Record<string, string>>({})
 const globalError = ref<string | null>(null)
 const pending = ref(false)
+/** PDF choisi dans le formulaire, envoyé juste après la création de la facture */
+const pdfFile = ref<File | null>(null)
 
 // ---------- TTC calculé depuis le HT et la TVA, tant qu'on ne le modifie pas à la main ----------
 const ttcTouched = ref(false)
@@ -70,6 +72,17 @@ async function onSubmit() {
   pending.value = true
   try {
     const created = await invoices.create(input)
+    if (pdfFile.value) {
+      try {
+        await invoices.uploadPdf(created.id, pdfFile.value)
+      }
+      catch {
+        // La facture existe déjà : on va sur sa fiche et on y explique quoi faire
+        forgetData('invoices', 'invoice-counts', 'dashboard-*', 'client-*')
+        await navigateTo(`/dashboard/factures/${created.id}?pdf=echec`)
+        return
+      }
+    }
     // Listes, compteurs, tableau de bord et fiche du client doivent montrer la nouvelle facture
     forgetData('invoices', 'invoice-counts', 'dashboard-*', 'client-*')
     await navigateTo(`/dashboard/factures/${created.id}`)
@@ -280,6 +293,16 @@ async function onSubmit() {
         </UiAlert>
       </UiCard>
 
+      <UiCard aria-labelledby="pdf-titre">
+        <h2
+          id="pdf-titre"
+          class="block__title"
+        >
+          PDF de la facture <span class="new__optional">(facultatif)</span>
+        </h2>
+        <InvoicePdfDropzone @selected="pdfFile = $event" />
+      </UiCard>
+
       <UiAlert
         v-if="globalError"
         tone="error"
@@ -365,6 +388,12 @@ async function onSubmit() {
 
 .new__summary {
   font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.new__optional {
+  font-size: var(--text-sm);
+  font-weight: 400;
   color: var(--color-muted);
 }
 
