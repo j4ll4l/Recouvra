@@ -43,5 +43,18 @@ export function useInvoices() {
     /** Applique une action ; l'API renvoie la facture à jour */
     transition: (id: number, transition: InvoiceTransition) =>
       api<Invoice>(`/invoices/${id}/${INVOICE_ACTIONS[transition].path}`, { method: 'POST' }),
+
+    /**
+     * Envoie le PDF en multipart. On n'utilise pas `api` : il force Content-Type: application/ld+json,
+     * alors qu'ici le navigateur doit écrire lui-même multipart/form-data avec son « boundary ».
+     */
+    uploadPdf: (id: number, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return $fetch<{ hasPdf: boolean }>(`/api/backend/invoices/${id}/pdf`, { method: 'POST', body: form })
+    },
+
+    /** Adresse du PDF, à ouvrir dans un nouvel onglet */
+    pdfUrl: (id: number) => `/api/backend/invoices/${id}/pdf`,
   }
 }

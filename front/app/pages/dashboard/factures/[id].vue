@@ -371,6 +371,32 @@ async function submitPayment() {
         </UiCard>
       </div>
 
+      <UiCard aria-labelledby="pdf-titre">
+        <h2
+          id="pdf-titre"
+          class="block__title"
+        >
+          Document
+        </h2>
+        <p
+          v-if="invoice.hasPdf"
+          class="pdf__actions"
+        >
+          <UiButton
+            variant="outline"
+            :to="invoices.pdfUrl(id)"
+            target="_blank"
+            external
+          >
+            Voir le PDF
+          </UiButton>
+          <span class="block__muted">Déposez un autre fichier pour le remplacer.</span>
+        </p>
+        <InvoicePdfDropzone
+          :invoice-id="id"
+          @uploaded="invoice.hasPdf = true"
+        />
+      </UiCard>
       <UiCard aria-labelledby="paiements-titre">
         <h2
           id="paiements-titre"
@@ -688,6 +714,14 @@ async function submitPayment() {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.pdf__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 @media (min-width: 900px) {
