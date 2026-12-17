@@ -286,6 +286,12 @@ class Invoice
         return $this->pdfPath;
     }
 
+    #[Groups(['invoice:read'])]
+    public function getHasPdf(): bool
+    {
+        return null !== $this->pdfPath;
+    }
+
     public function setPdfPath(?string $pdfPath): static
     {
         $this->pdfPath = $pdfPath;
