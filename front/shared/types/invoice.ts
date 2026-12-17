@@ -30,6 +30,8 @@ export interface Invoice extends JsonLdResource {
   remindersSuspendedAt: IsoDate | null
   /** Absent dans les listes, null si aucune relance n'est prévue */
   nextReminder?: NextReminder | null
+  /** true si un PDF est joint (le chemin du fichier n'est jamais exposé) */
+  hasPdf: boolean
 
 }
 
