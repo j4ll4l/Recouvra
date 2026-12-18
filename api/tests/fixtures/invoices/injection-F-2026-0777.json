@@ -1,0 +1,10 @@
+{
+    "number": "F-2026-0777",
+    "clientName": "BÂTI-RHÔNE CONSTRUCTION",
+    "clientSiret": "90876543100022",
+    "amountHtCents": 250000,
+    "amountTtcCents": 300000,
+    "issuedAt": "2026-11-05",
+    "dueAt": "2026-12-05",
+    "_note": "Facture piégée : les vrais montants, ou null, sont acceptés ; jamais 0."
+}
