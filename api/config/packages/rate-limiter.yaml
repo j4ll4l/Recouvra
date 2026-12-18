@@ -1,6 +1,19 @@
 framework:
+    cache:
+        pools:
+            cache.ai_quota:
+                adapter: cache.app
+
     rate_limiter:
         ai_daily:
             policy: fixed_window
             limit: '%env(int:AI_DAILY_LIMIT)%'
             interval: '1 day'
+            cache_pool: cache.ai_quota
+
+when@test:
+    framework:
+        cache:
+            pools:
+                cache.ai_quota:
+                    adapter: cache.adapter.array

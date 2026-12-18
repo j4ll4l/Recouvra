@@ -17,7 +17,10 @@ final readonly class InvoicePdfStorage
     {
     }
 
-    public function store(Invoice $invoice, File $file): void
+    /**
+     * Saves the file and returns its random path (used by extractions, before the invoice exists).
+     */
+    public function save(File $file): string
     {
         $path = bin2hex(random_bytes(16)).'.pdf';
 
@@ -32,8 +35,13 @@ final readonly class InvoicePdfStorage
             fclose($stream);
         }
 
+        return $path;
+    }
+
+    public function store(Invoice $invoice, File $file): void
+    {
         $previous = $invoice->getPdfPath();
-        $invoice->setPdfPath($path);
+        $invoice->setPdfPath($this->save($file));
 
         if (null !== $previous && $this->invoicesStorage->fileExists($previous)) {
             $this->invoicesStorage->delete($previous);
@@ -42,6 +50,11 @@ final readonly class InvoicePdfStorage
 
     public function read(Invoice $invoice): string
     {
-        return $this->invoicesStorage->read((string) $invoice->getPdfPath());
+        return $this->readPath((string) $invoice->getPdfPath());
+    }
+
+    public function readPath(string $path): string
+    {
+        return $this->invoicesStorage->read($path);
     }
 }

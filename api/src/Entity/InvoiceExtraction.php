@@ -12,6 +12,9 @@ use Doctrine\ORM\Mapping as ORM;
 class InvoiceExtraction
 {
     use TimestampableTrait;
+    public const string PENDING = 'pending';
+    public const string DONE = 'done';
+    public const string FAILED = 'failed';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
