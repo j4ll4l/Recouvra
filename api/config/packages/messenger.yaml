@@ -17,6 +17,7 @@ framework:
             # Les emails partent par le worker, pas pendant la requête HTTP
             'Symfony\Component\Mailer\Messenger\SendEmailMessage': async
             'App\Reminder\Application\Message\SendReminder': async
+            'App\Extraction\Message\ExtractInvoice': async
 
 when@test:
     framework:

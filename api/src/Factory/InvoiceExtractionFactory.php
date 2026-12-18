@@ -39,11 +39,13 @@ final class InvoiceExtractionFactory extends PersistentObjectFactory
             'status' => 'done',
             'result' => [
                 'number' => 'F-2026-0042',
-                'client' => 'SCI Les Tilleuls',
-                'amount_ht_cents' => 300000,
-                'amount_ttc_cents' => 360000,
-                'issued_at' => '2026-11-01',
-                'due_at' => '2026-12-01',
+                'clientName' => 'SCI Les Tilleuls',
+                'clientSiret' => null,
+                'amountHtCents' => 300000,
+                'amountTtcCents' => 360000,
+                'issuedAt' => '2026-11-01',
+                'dueAt' => '2026-12-01',
+                'confidence' => ['number' => 0.9, 'clientName' => 0.9, 'clientSiret' => 0.0, 'amountHtCents' => 0.9, 'amountTtcCents' => 0.9, 'issuedAt' => 0.9, 'dueAt' => 0.9],
             ],
             'error' => null,
         ];

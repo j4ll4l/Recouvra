@@ -8,6 +8,7 @@ use App\Entity\Invoice;
 use App\Entity\User;
 use App\Repository\InvoiceRepository;
 use App\Storage\InvoicePdfStorage;
+use App\Validator\PdfUpload;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -15,7 +16,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[Route('/api/invoices/{id}/pdf', requirements: ['id' => '\d+'])]
@@ -35,15 +35,7 @@ final class InvoicePdfController extends AbstractController
         $invoice = $this->findOwnInvoice($id);
         $file = $request->files->get('file');
 
-        $violations = $this->validator->validate($file, [
-            new Assert\NotNull(message: 'Aucun fichier envoyé.'),
-            new Assert\File(
-                maxSize: '5M',
-                mimeTypes: ['application/pdf'],
-                maxSizeMessage: 'Le PDF ne doit pas dépasser 5 Mo.',
-                mimeTypesMessage: 'Le fichier doit être un PDF.',
-            ),
-        ]);
+        $violations = $this->validator->validate($file, new PdfUpload());
 
         if (\count($violations) > 0) {
             return $this->json([
