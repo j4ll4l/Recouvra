@@ -26,6 +26,7 @@ services:
     volumes: ["./api:/app"]
     depends_on: [database, redis, mailpit]
     restart: unless-stopped
+    stop_grace_period: 30s
     healthcheck:
       disable: true
 volumes:
