@@ -5,6 +5,7 @@ export interface ClientFilters {
   /** 100 au maximum (pagination_maximum_items_per_page) */
   'itemsPerPage'?: number
   'name'?: string
+  'siret'?: string
   'email'?: string
   'order[name]'?: 'asc' | 'desc'
 }

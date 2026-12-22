@@ -8,6 +8,7 @@ use App\Entity\InvoiceExtraction;
 use App\Entity\User;
 use App\Extraction\Message\ExtractInvoice;
 use App\Repository\InvoiceExtractionRepository;
+use App\Repository\InvoiceRepository;
 use App\Storage\InvoicePdfStorage;
 use App\Validator\PdfUpload;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,6 +29,7 @@ final class InvoiceExtractionController extends AbstractController
         private readonly ValidatorInterface $validator,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface $bus,
+        private readonly InvoiceRepository $invoices,
     ) {
     }
 
@@ -63,6 +65,37 @@ final class InvoiceExtractionController extends AbstractController
             ?? throw $this->createNotFoundException('Extraction introuvable.');
 
         return $this->json($this->toJson($extraction));
+    }
+
+    /**
+     * Links the extraction to the invoice created from it: the invoice reuses the stored PDF.
+     * Works for failed extractions too (manual form with the PDF already attached).
+     */
+    #[Route('/{id}/attach', requirements: ['id' => '\d+'], methods: ['POST'], name: 'invoice_extraction_attach')]
+    public function attach(int $id, Request $request): JsonResponse
+    {
+        $company = $this->currentUser()->getCompany();
+
+        $extraction = $this->extractions->findOneBy(['id' => $id, 'company' => $company])
+            ?? throw $this->createNotFoundException('Extraction introuvable.');
+
+        $invoiceId = $request->toArray()['invoice'] ?? null;
+        $invoice = \is_int($invoiceId) ? $this->invoices->findOneBy(['id' => $invoiceId, 'company' => $company]) : null;
+        if (null === $invoice) {
+            throw $this->createNotFoundException('Facture introuvable.');
+        }
+
+        if (null !== $extraction->getInvoice() && $extraction->getInvoice() !== $invoice) {
+            return $this->json([
+                'violations' => [['propertyPath' => 'invoice', 'message' => 'Cette lecture est déjà rattachée à une autre facture.']],
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $extraction->setInvoice($invoice);
+        $invoice->setPdfPath((string) $extraction->getPdfPath());
+        $this->em->flush();
+
+        return $this->json(['hasPdf' => true]);
     }
 
     /**
