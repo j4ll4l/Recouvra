@@ -69,6 +69,31 @@ final class ProposeReminderDraftTest extends TestCase
         self::assertStringContainsString('40,00', $draft->body);
     }
 
+    public function testPenaltiesAreNeverGivenToTheAiAndAreRejectedIfWritten(): void
+    {
+        $received = [];
+        $writer = new class($received) implements ReminderDraftWriter {
+            /** @param array<string, string> $received */
+            public function __construct(private array &$received)
+            {
+            }
+
+            public function write(Tone $tone, array $facts, bool $shorter): array
+            {
+                $this->received = $facts;
+
+                return ['subject' => 'Relance', 'body' => 'Une indemnité de 40,00 € sera ajoutée.'];
+            }
+        };
+
+        $draft = $this->draft(Tone::Firm, $writer);
+
+        self::assertArrayNotHasKey('penalites', $received);
+        self::assertArrayNotHasKey('indemnite', $received);
+        self::assertArrayNotHasKey('total_exigible', $received);
+        self::assertTrue($draft->fallback, 'an amount the AI was not given is rejected');
+    }
+
     public function testGuardAcceptsAmountsWrittenDifferently(): void
     {
         self::assertSame([], DraftGuard::inventedValues('Total : 2400 €, indemnité 40 €', [

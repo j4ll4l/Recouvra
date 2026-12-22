@@ -15,6 +15,9 @@ use App\Reminder\Domain\Tone;
  */
 final class ProposeReminderDraft
 {
+    /** Never sent to the AI: an amount it does not know cannot be written, and the guard rejects it */
+    private const array CODE_ONLY_FACTS = ['penalites', 'indemnite', 'total_exigible'];
+
     public function __construct(
         private readonly ReminderDraftWriter $writer,
         private readonly LatePenaltyCalculator $penalties,
@@ -34,10 +37,13 @@ final class ProposeReminderDraft
             'relances_deja_envoyees' => (string) \count($invoice->snapshot->sentStepIds),
         ];
 
-        try {
-            $draft = $this->writer->write($step->tone, $facts, $shorter);
+        // Penalties stay out of the AI facts: written by the code only (legal block), never by the AI
+        $aiFacts = array_diff_key($facts, array_flip(self::CODE_ONLY_FACTS));
 
-            if ([] === DraftGuard::inventedValues($draft['subject']."\n".$draft['body'], $facts)) {
+        try {
+            $draft = $this->writer->write($step->tone, $aiFacts, $shorter);
+
+            if ([] === DraftGuard::inventedValues($draft['subject']."\n".$draft['body'], $aiFacts)) {
                 $body = Tone::FormalNotice === $step->tone
                     ? $draft['body']."\n\n".LegalNotice::text($facts, $penalty->rate)
                     : $draft['body'];
