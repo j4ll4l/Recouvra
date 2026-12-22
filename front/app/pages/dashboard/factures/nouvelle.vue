@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InvoiceInput } from '#shared/types'
+import type { Client, ExtractedInvoiceData, InvoiceExtraction, InvoiceInput } from '#shared/types'
 import type { PaymentTerm } from '#shared/utils/date'
 import type { VatRate } from '#shared/utils/vat'
 import { addDays, dueDateFor, PAYMENT_TERM_LABELS, todayIso } from '#shared/utils/date'
@@ -12,8 +12,9 @@ useSeoMeta({ title: 'Nouvelle facture | Recouvra', robots: 'noindex' })
 
 const invoices = useInvoices()
 const clients = useClients()
+const extractions = useInvoiceExtractions()
 
-const { data: clientOptions } = await useAsyncData('client-options', () => clients.list({ itemsPerPage: 100 }))
+const { data: clientOptions, refresh: refreshClients } = await useAsyncData('client-options', () => clients.list({ itemsPerPage: 100 }))
 
 const route = useRoute()
 const today = todayIso()
@@ -33,6 +34,91 @@ const globalError = ref<string | null>(null)
 const pending = ref(false)
 /** PDF choisi dans le formulaire, envoyé juste après la création de la facture */
 const pdfFile = ref<File | null>(null)
+
+// ---------- Lecture d'un PDF par l'IA (#166) ----------
+/** PDF déposé pour la lecture : rattaché à la facture, que la lecture réussisse ou non */
+const extractionId = ref<number | null>(null)
+/** true si l'IA a rempli le formulaire : la case « J'ai vérifié » devient obligatoire */
+const prefilled = ref(false)
+const verified = ref(false)
+/** Champs que l'IA n'a pas lus, ou que les garde-fous ont rejetés */
+const toReview = ref(new Set<string>())
+/** Client lu sur le PDF mais absent de la liste */
+const unknownClientName = ref<string | null>(null)
+
+const REVIEW_HINT = 'À vérifier : non lu sur le PDF'
+const review = (field: string) => (toReview.value.has(field) ? REVIEW_HINT : undefined)
+
+const centsToInput = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
+
+/** SIRET d'abord (exact), puis nom (une seule correspondance), sinon rien */
+async function findClient(data: ExtractedInvoiceData): Promise<Client | null> {
+  try {
+    if (data.clientSiret) {
+      const bySiret = await clients.list({ siret: data.clientSiret })
+      if (bySiret.member[0]) return bySiret.member[0]
+    }
+    if (data.clientName) {
+      const byName = await clients.list({ name: data.clientName })
+      if (byName.member.length === 1) return byName.member[0] ?? null
+    }
+  }
+  catch {
+    // Recherche impossible : l'utilisateur choisira le client lui-même
+  }
+  return null
+}
+
+async function onExtracted(extraction: InvoiceExtraction) {
+  const data = extraction.result
+  if (!data) return
+
+  const missing = new Set<string>()
+
+  if (data.number) form.number = data.number
+  else missing.add('number')
+
+  // TTC lu sur le PDF : il ne doit pas être recalculé depuis le HT
+  if (data.amountTtcCents !== null) {
+    ttcTouched.value = true
+    form.amountTtc = centsToInput(data.amountTtcCents)
+  }
+  else missing.add('amountTtcCents')
+
+  if (data.amountHtCents !== null) form.amountHt = centsToInput(data.amountHtCents)
+  else missing.add('amountHtCents')
+
+  // Taux de TVA déduit du HT et du TTC lus (3 370 € → 3 707 € = 10 %), s'il fait partie des taux connus
+  if (data.amountHtCents && data.amountTtcCents !== null) {
+    const rate = Math.round(((data.amountTtcCents - data.amountHtCents) / data.amountHtCents) * 1000) / 10
+    const known = VAT_RATES.find(r => r === rate)
+    if (known !== undefined) form.vatRate = known
+    else missing.add('vatRate')
+  }
+
+  // Échéance lue sur le PDF : elle ne doit pas être recalculée depuis le délai
+  if (data.dueAt) {
+    form.term = 'custom'
+    form.dueAt = data.dueAt
+  }
+  else missing.add('dueAt')
+
+  if (data.issuedAt) form.issuedAt = data.issuedAt
+  else missing.add('issuedAt')
+
+  const client = await findClient(data)
+  if (client) {
+    form.client = client['@id']
+    unknownClientName.value = null
+  }
+  else {
+    missing.add('client')
+    unknownClientName.value = data.clientName
+  }
+
+  toReview.value = missing
+  prefilled.value = true
+}
 
 // ---------- TTC calculé depuis le HT et la TVA, tant qu'on ne le modifie pas à la main ----------
 const ttcTouched = ref(false)
@@ -54,6 +140,12 @@ async function onSubmit() {
   errors.value = {}
   globalError.value = null
 
+  // Aucune facture créée à partir d'une lecture IA sans vérification humaine
+  if (prefilled.value && !verified.value) {
+    errors.value.verified = 'Cochez cette case après avoir vérifié les informations lues sur le PDF.'
+    return
+  }
+
   const amountHtCents = parseEurosToCents(form.amountHt)
   const amountTtcCents = parseEurosToCents(form.amountTtc)
   if (amountHtCents === null) errors.value.amountHtCents = 'Montant invalide, par exemple 1 234,56.'
@@ -72,9 +164,19 @@ async function onSubmit() {
   pending.value = true
   try {
     const created = await invoices.create(input)
-    if (pdfFile.value) {
+
+    // PDF de la lecture IA (déjà stocké), sinon PDF choisi en bas du formulaire
+    const readId = extractionId.value
+    const file = pdfFile.value
+    const attachPdf = readId !== null
+      ? () => extractions.attach(readId, created.id)
+      : file
+        ? () => invoices.uploadPdf(created.id, file)
+        : null
+
+    if (attachPdf) {
       try {
-        await invoices.uploadPdf(created.id, pdfFile.value)
+        await attachPdf()
       }
       catch {
         // La facture existe déjà : on va sur sa fiche et on y explique quoi faire
@@ -113,6 +215,10 @@ async function onSubmit() {
       novalidate
       @submit.prevent="onSubmit"
     >
+      <InvoiceExtractionPanel
+        @started="extractionId = $event"
+        @done="onExtracted"
+      />
       <UiCard aria-labelledby="client-titre">
         <h2
           id="client-titre"
@@ -163,10 +269,29 @@ async function onSubmit() {
             >
           </UiField>
         </div>
-        <NuxtLink
-          to="/dashboard/clients/nouveau"
-          class="new__link"
-        >+ Nouveau client</NuxtLink>
+        <UiAlert
+          v-if="unknownClientName"
+          tone="warning"
+          class="new__warning"
+        >
+          Le client « {{ unknownClientName }} » lu sur le PDF n’est pas dans vos clients.
+          Choisissez-le dans la liste, ou créez-le puis cliquez sur « Actualiser la liste ».
+        </UiAlert>
+        <p class="new__links">
+          <NuxtLink
+            to="/dashboard/clients/nouveau"
+            :target="unknownClientName ? '_blank' : undefined"
+            class="new__link"
+          >+ Nouveau client</NuxtLink>
+          <button
+            v-if="unknownClientName"
+            type="button"
+            class="new__link new__refresh"
+            @click="refreshClients()"
+          >
+            Actualiser la liste
+          </button>
+        </p>
       </UiCard>
 
       <UiCard aria-labelledby="montants-titre">
@@ -212,7 +337,7 @@ async function onSubmit() {
           <UiField
             v-slot="{ id, describedby, invalid }"
             label="Montant TTC (€)"
-            hint="Calculé, modifiable"
+            :hint="review('amountTtcCents') ?? 'Calculé, modifiable'"
             :error="errors.amountTtcCents"
           >
             <input
@@ -293,7 +418,27 @@ async function onSubmit() {
         </UiAlert>
       </UiCard>
 
-      <UiCard aria-labelledby="pdf-titre">
+      <UiField
+        v-if="prefilled"
+        v-slot="{ id, describedby, invalid }"
+        label="J’ai vérifié les informations lues sur le PDF"
+        :error="errors.verified"
+        required
+      >
+        <input
+          :id="id"
+          v-model="verified"
+          type="checkbox"
+          class="new__checkbox"
+          :aria-describedby="describedby"
+          :aria-invalid="invalid"
+        >
+      </UiField>
+
+      <UiCard
+        v-if="extractionId === null"
+        aria-labelledby="pdf-titre"
+      >
         <h2
           id="pdf-titre"
           class="block__title"
@@ -395,6 +540,25 @@ async function onSubmit() {
   font-size: var(--text-sm);
   font-weight: 400;
   color: var(--color-muted);
+}
+
+.new__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.new__refresh {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.new__checkbox {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 @media (min-width: 768px) {
