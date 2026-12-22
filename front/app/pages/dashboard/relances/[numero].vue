@@ -25,8 +25,8 @@ if (!invoice.value) {
 
 const TONES = Object.entries(REMINDER_TONE_LABELS) as [ReminderTone, string][]
 
-/** '' = l'étape prévue par le scénario (celle qui est due) */
-const tone = ref<ReminderTone | ''>('')
+const queryTone = typeof route.query.ton === 'string' ? route.query.ton : ''
+const tone = ref<ReminderTone | ''>(queryTone in REMINDER_TONE_LABELS ? (queryTone as ReminderTone) : '')
 const draft = ref<ReminderDraft | null>(null)
 const subject = ref('')
 const body = ref('')

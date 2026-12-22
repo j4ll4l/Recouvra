@@ -211,6 +211,13 @@ async function submitPayment() {
     sending.value = false
   }
 }
+
+// Rédaction IA : seulement pour une facture échue dont les relances sont actives (mêmes règles que l'API)
+const canWriteReminder = computed(() =>
+  Boolean(invoice.value)
+  && ['overdue', 'reminded'].includes(invoice.value!.status)
+  && !invoice.value!.remindersSuspendedAt,
+)
 </script>
 
 <template>
@@ -464,6 +471,12 @@ async function submitPayment() {
                 ? "Reprendre les relances"
                 : "Suspendre les relances"
             }}
+          </UiButton>
+          <UiButton
+            v-if="canWriteReminder"
+            :to="`/dashboard/relances/${encodeURIComponent(invoice.number)}`"
+          >
+            Rédiger avec l’IA
           </UiButton>
         </div>
 

@@ -153,6 +153,12 @@ const cancelOpen = computed({
           </UiButton>
           <UiButton
             variant="outline"
+            :to="`/dashboard/relances/${encodeURIComponent(reminder.invoice.number)}?ton=formal_notice`"
+          >
+            Réécrire avec l’IA
+          </UiButton>
+          <UiButton
+            variant="outline"
             :disabled="busyId === reminder.id"
             @click="pendingCancel = reminder"
           >
