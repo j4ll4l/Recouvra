@@ -4,6 +4,7 @@
  */
 export function useApi() {
   const nuxtApp = useNuxtApp()
+  const { clear } = useUserSession()
 
   return $fetch.create({
     baseURL: '/api/backend',
@@ -12,8 +13,10 @@ export function useApi() {
       'Content-Type': 'application/ld+json',
     },
     async onResponseError({ response }) {
-      // Session absente ou expirée : retour à la connexion
+      // Session absente ou expirée : on vide aussi l'état côté navigateur,
+      // sinon le middleware renvoie de /login vers /dashboard (loggedIn encore à true)
       if (response.status === 401) {
+        await clear()
         await nuxtApp.runWithContext(() => navigateTo('/login'))
       }
     },
