@@ -4,8 +4,10 @@ namespace App\Tests\Api;
 
 use App\Entity\InvoiceExtraction;
 use App\Extraction\Message\ExtractInvoice;
+use App\Factory\ClientFactory;
 use App\Factory\CompanyFactory;
 use App\Factory\InvoiceExtractionFactory;
+use App\Factory\InvoiceFactory;
 use App\Factory\UserFactory;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
@@ -67,6 +69,35 @@ final class InvoiceExtractionApiTest extends AbstractApiTestCase
 
         self::assertResponseIsSuccessful();
         self::assertJsonContains(['status' => 'done']);
+    }
+
+    public function testAttachLinksTheExtractionAndGivesThePdfToTheInvoice(): void
+    {
+        $company = CompanyFactory::createOne();
+        UserFactory::createOne(['email' => 'marc@test.fr', 'company' => $company]);
+        $extraction = InvoiceExtractionFactory::createOne(['company' => $company, 'pdfPath' => 'abc.pdf']);
+        $invoice = InvoiceFactory::createOne(['company' => $company, 'client' => ClientFactory::createOne(['company' => $company])]);
+        $client = $this->loginAs('marc@test.fr');
+
+        $client->request('POST', '/api/invoice_extractions/'.$extraction->getId().'/attach', ['json' => ['invoice' => $invoice->getId()]]);
+
+        self::assertResponseIsSuccessful();
+        $client->request('GET', '/api/invoices/'.$invoice->getId());
+        self::assertJsonContains(['hasPdf' => true]);
+    }
+
+    public function testCannotAttachToAnInvoiceOfAnotherCompany(): void
+    {
+        $company = CompanyFactory::createOne();
+        UserFactory::createOne(['email' => 'marc@test.fr', 'company' => $company]);
+        $extraction = InvoiceExtractionFactory::createOne(['company' => $company]);
+        $other = CompanyFactory::createOne();
+        $otherInvoice = InvoiceFactory::createOne(['company' => $other, 'client' => ClientFactory::createOne(['company' => $other])]);
+        $client = $this->loginAs('marc@test.fr');
+
+        $client->request('POST', '/api/invoice_extractions/'.$extraction->getId().'/attach', ['json' => ['invoice' => $otherInvoice->getId()]]);
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**
