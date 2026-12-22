@@ -89,6 +89,7 @@ final class InvoiceReminderDraftController extends AbstractController
             'subject' => $draft->subject,
             'body' => $draft->body,
             'fallback' => $draft->fallback,
+            'stepId' => $step->id,
             'tone' => $step->tone->value,
             'delayDays' => $step->delayDays,
         ]);
