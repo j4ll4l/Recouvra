@@ -65,3 +65,22 @@ export interface NextReminder {
   tone: ReminderTone
   delayDays: number
 }
+
+/** Brouillon proposé par POST /invoices/{id}/reminder-draft. Rien n'est enregistré */
+export interface ReminderDraft {
+  subject: string
+  body: string
+  /** true : l'IA n'a pas pu rédiger, c'est le modèle de l'étape */
+  fallback: boolean
+  tone: ReminderTone
+  delayDays: number
+  /** Étape du scénario à laquelle la relance sera rattachée à l'envoi */
+  stepId: number
+}
+
+/** Corps de POST /invoices/{id}/reminders : le texte relu, envoyé tel quel */
+export interface ManualReminderInput {
+  step: number
+  subject: string
+  body: string
+}
