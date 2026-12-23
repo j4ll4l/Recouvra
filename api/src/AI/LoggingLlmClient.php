@@ -26,6 +26,7 @@ final readonly class LoggingLlmClient implements LlmClient
         private LoggerInterface $logger,
         #[Autowire(param: 'app.ai.prices')]
         private array $prices,
+        private LlmUsage $usage = new LlmUsage(),
     ) {
     }
 
@@ -45,13 +46,17 @@ final readonly class LoggingLlmClient implements LlmClient
             throw $e;
         }
 
+        $cost = $this->cost($response);
+        $durationMs = $this->elapsedMs($start);
+        $this->usage->record($feature, $response, $cost, $durationMs);
+
         $this->logger->info('LLM call', [
             'feature' => $feature,
             'model' => $response->model,
             'input_tokens' => $response->inputTokens,
             'output_tokens' => $response->outputTokens,
-            'cost_usd' => $this->cost($response),
-            'duration_ms' => $this->elapsedMs($start),
+            'cost_usd' => $cost,
+            'duration_ms' => $durationMs,
         ]);
 
         return $response;
