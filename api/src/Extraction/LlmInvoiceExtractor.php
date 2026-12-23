@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class LlmInvoiceExtractor implements InvoiceExtractor
 {
-    public const string DEFAULT_PROMPT = 'invoice_extraction.v1';
+    public const string DEFAULT_PROMPT = 'invoice_extraction.v2';
     private const int MAX_TEXT_LENGTH = 12000;
 
     public function __construct(
