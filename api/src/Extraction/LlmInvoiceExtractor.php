@@ -11,24 +11,40 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class LlmInvoiceExtractor implements InvoiceExtractor
 {
-    public const string FEATURE = 'invoice_extraction.v1';
+    public const string DEFAULT_PROMPT = 'invoice_extraction.v1';
     private const int MAX_TEXT_LENGTH = 12000;
 
     public function __construct(
         private LlmClient $llm,
         private ExtractedInvoiceSanitizer $sanitizer,
-        #[Autowire('%kernel.project_dir%/src/Extraction/Prompt/invoice_extraction.v1.md')]
-        private string $promptPath,
+        #[Autowire('%kernel.project_dir%/src/Extraction/Prompt')]
+        private string $promptDir,
     ) {
     }
 
     public function extract(string $pdfText): ExtractedInvoice
     {
+        return $this->extractWith($pdfText, self::DEFAULT_PROMPT);
+    }
+
+    /**
+     * Same extraction with another prompt version (evaluation, #169). Example: "invoice_extraction.v2".
+     */
+    public function extractWith(string $pdfText, string $promptVersion): ExtractedInvoice
+    {
+        if (!preg_match('/^[a-z_]+\.v\d+$/', $promptVersion)) {
+            throw new \InvalidArgumentException('Invalid prompt version.');
+        }
+        $prompt = file_get_contents($this->promptDir.'/'.$promptVersion.'.md');
+        if (false === $prompt || '' === trim($prompt)) {
+            throw new \InvalidArgumentException(\sprintf('Prompt "%s" not found.', $promptVersion));
+        }
+
         // A closing tag written inside the invoice must not end the data block early
         $text = str_ireplace(['<invoice_text>', '</invoice_text>'], '', mb_substr($pdfText, 0, self::MAX_TEXT_LENGTH));
 
-        $response = $this->llm->complete(self::FEATURE, [
-            LlmMessage::system((string) file_get_contents($this->promptPath)),
+        $response = $this->llm->complete($promptVersion, [
+            LlmMessage::system($prompt),
             LlmMessage::user("<invoice_text>\n".$text."\n</invoice_text>"),
         ], self::schema());
 

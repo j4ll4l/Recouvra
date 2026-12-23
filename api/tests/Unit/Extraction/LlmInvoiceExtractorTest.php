@@ -26,7 +26,7 @@ final class LlmInvoiceExtractorTest extends TestCase
         $this->extractor = new LlmInvoiceExtractor(
             $this->llm,
             new ExtractedInvoiceSanitizer(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator()),
-            __DIR__.'/../../../src/Extraction/Prompt/invoice_extraction.v1.md',
+            __DIR__.'/../../../src/Extraction/Prompt',
         );
     }
 
